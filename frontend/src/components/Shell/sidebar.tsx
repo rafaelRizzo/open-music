@@ -1,7 +1,8 @@
 // Navegação lateral e playlists.
 
-import { Link } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import { CircleArrowDown, CircleArrowUp, Disc3, Heart, Library, Plus, Settings } from "lucide-react"
+import { motion } from "motion/react"
 import type { ReactElement } from "react"
 import { PlaylistCover } from "@/components/Library/playlist-cover"
 import { useDialogs } from "@/components/Menus/dialogs-context"
@@ -18,8 +19,20 @@ import { useUpdate } from "@/hooks/update/use-update"
 import { cn } from "@/lib/utils"
 import type { SidebarProps } from "./types"
 
+// conteúdo em z-10 e destaque em z-0, sem isolate: no meio do deslize ele não cobre o item vizinho
 const linkClass =
-    "flex items-center gap-2 rounded-md px-2 py-1.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:bg-muted data-popup-open:text-foreground data-[status=active]:bg-muted data-[status=active]:text-foreground"
+    "relative flex [&>:not([data-pill])]:z-10 items-center gap-2 rounded-md px-2 py-1.5 text-muted-foreground text-xs outline-none transition-colors hover:text-foreground focus-visible:bg-muted data-popup-open:text-foreground data-[status=active]:text-foreground"
+
+// um só layoutId na barra: ao trocar de item, o destaque desliza do antigo para o novo
+const activePill = (
+    <motion.span
+        data-pill
+        layoutId="sidebar-active"
+        className="bg-muted absolute inset-0 z-0"
+        style={{ borderRadius: 8 }}
+        transition={{ type: "spring", stiffness: 500, damping: 38 }}
+    />
+)
 
 const pages = [
     { to: "/", label: "Biblioteca", Icon: Library },
@@ -32,6 +45,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
     const { isOffline } = useCache()
     const open = useDialogs()
     const update = useUpdate()
+    const path = useLocation({ select: (l) => l.pathname })
     const link = cn(linkClass, compact && "justify-center px-0")
     // recolhida, o nome sai da tela e vira dica
     const hint = (label: string, element: ReactElement) =>
@@ -54,6 +68,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
                 hint(
                     label,
                     <Link key={to} to={to} draggable={false} className={link}>
+                        {(to === "/" ? path === to : path.startsWith(to)) && activePill}
                         <Icon className="size-4 shrink-0" /> {text(label)}
                     </Link>,
                 ),
@@ -93,6 +108,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
                                         />
                                     }
                                 >
+                                    {path === `/playlists/${p.id}` && activePill}
                                     <PlaylistCover playlist={p} className="size-5 shrink-0 rounded-sm" />
                                     {text(p.name)}
                                     {isOffline(p.id) && !compact && (
@@ -127,6 +143,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
             {hint(
                 "Configurações",
                 <Link to="/settings" draggable={false} className={link}>
+                    {path.startsWith("/settings") && activePill}
                     <Settings className="size-4 shrink-0" /> {text("Configurações")}
                 </Link>,
             )}

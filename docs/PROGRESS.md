@@ -45,7 +45,7 @@ Atualizar a cada etapa. É o ponto de retomada.
 
 - [x] Letra acompanha a linha atual; tela de erro própria
 
-- [x] Menu do navegador desligado por padrão, com "Modo desenvolvedor" em Configurações (inspetor no .exe exige `wails build -devtools`)
+- [x] Menu do navegador removido (só campos de texto); inspetor no .exe exige `wails build -devtools`
 - [x] Áudio baixa em ritmo (2 MB e depois 64 KB/s); ids UUID nas faixas novas
 
 - [x] Seleção múltipla (Ctrl/Shift+clique, Ctrl+A, Esc, Delete), atalhos no hover, animação na troca tabela/grade

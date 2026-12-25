@@ -12,7 +12,6 @@ import { Switch } from "@/components/ui/switch"
 import { useLibrary } from "@/hooks/library/use-library"
 import { useCache } from "@/hooks/offline/use-cache"
 import { useTheme } from "@/hooks/use-theme"
-import { browserMenuEnabled, setBrowserMenu } from "@/lib/browser-menu"
 import { formatBytes } from "@/lib/format"
 import { isMac } from "@/lib/platform"
 import { savePref } from "@/lib/prefs"
@@ -123,17 +122,6 @@ function SettingsPage() {
                 )}
 
                 <UpdateSection Section={Section} />
-
-                <Section title="Modo desenvolvedor" hint="O inspetor também abre com Ctrl+Shift+F12.">
-                    <div className="flex items-center justify-between gap-4 text-xs">
-                        <label htmlFor="browser-menu">Botão direito com Inspecionar, Atualizar e Imprimir</label>
-                        <Switch
-                            id="browser-menu"
-                            defaultChecked={browserMenuEnabled()}
-                            onCheckedChange={setBrowserMenu}
-                        />
-                    </div>
-                </Section>
 
                 {!status.local && (
                     <Section
