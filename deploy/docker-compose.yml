@@ -1,0 +1,35 @@
+name: open-music
+
+services:
+  alarik:
+    image: ghcr.io/achtungsoftware/alarik:${ALARIK_VERSION:-1.0.0-beta-17}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      API_BASE_URL: http://localhost:8090
+      CONSOLE_BASE_URL: http://localhost:3090
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?rode scripts/setup.ps1}
+      JWT: ${JWT:?rode scripts/setup.ps1}
+      ALLOW_ACCOUNT_CREATION: "false"
+      DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY:?rode scripts/setup.ps1}
+      DEFAULT_SECRET_KEY: ${S3_SECRET_KEY:?rode scripts/setup.ps1}
+      DEFAULT_BUCKETS: music
+    volumes:
+      - alarik-storage:/app/Storage
+
+  console:
+    image: ghcr.io/achtungsoftware/alarik-console:${ALARIK_VERSION:-1.0.0-beta-17}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3090:3000"
+    environment:
+      NUXT_PUBLIC_API_BASE_URL: http://localhost:8090
+      NUXT_PUBLIC_CONSOLE_BASE_URL: http://localhost:3090
+      NUXT_PUBLIC_ALLOW_ACCOUNT_CREATION: "false"
+    depends_on:
+      - alarik
+
+volumes:
+  alarik-storage:

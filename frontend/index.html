@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>open-music</title>
+    <script>
+      // antes de pintar, para o tema nunca piscar
+      const theme = localStorage.getItem("theme") || "dark"
+      document.documentElement.dataset.theme = theme
+      const mode = localStorage.getItem("theme-mode") || (["light", "solarized"].includes(theme) ? "light" : "dark")
+      document.documentElement.classList.toggle("dark", mode === "dark")
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

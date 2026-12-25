@@ -1,0 +1,18 @@
+# segredos e config local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# dependências, caches e gerados
+node_modules/
+.vite/
+frontend/.tanstack/
+frontend/wailsjs/
+frontend/package.json.md5
+frontend/dist/*
+!frontend/dist/.gitkeep
+build/bin/
+graphify-out/
+*.log
+*.exe

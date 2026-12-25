@@ -1,0 +1,57 @@
+# open-music
+
+Player desktop com a sua própria biblioteca: importa do YouTube com yt-dlp, guarda numa pasta do seu PC (ou num S3) e toca num app Go + Wails.
+
+## Usar
+
+1. Instale o [Node](https://nodejs.org) (o yt-dlp usa para o YouTube).
+2. Baixe o `open-music.exe` na aba Releases e abra.
+
+Não precisa de servidor nem de container. Na primeira importação o app baixa o yt-dlp e, se não houver, o ffmpeg (cerca de 150 MB).
+O `.exe` não é assinado: o Windows pode avisar na primeira vez ("Mais informações", depois "Executar assim mesmo").
+
+## Gerar a build
+
+Precisa de Go 1.26+, Bun e [Wails v2](https://wails.io).
+
+```powershell
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
+wails build             # gera build/bin/open-music.exe
+```
+
+Uma tag `v*` enviada ao GitHub gera e publica o `.exe` sozinha (`.github/workflows/release.yml`).
+
+### Opcional: biblioteca num S3
+
+Para guardar num [Alarik](https://github.com/achtungsoftware/alarik) em vez da pasta, com Kiri (ou Docker, trocando `kiri` no script):
+
+```powershell
+./scripts/setup.ps1     # gera segredos, grava o config e sobe o Alarik
+```
+
+Console: http://localhost:3090 (usuário `admin`, senha em `deploy/.env`).
+O config passa a valer no lugar da pasta. As músicas que já estavam na pasta não são copiadas.
+
+## Recursos
+- **Importar:** vídeo, playlist ou mix (até 50), vários links em fila, downloads em paralelo, em m4a ou mp3.
+- **Biblioteca:** favoritas, álbuns, playlists (criar, renomear, reordenar, foto própria), seleção múltipla, edição de dados e capa, tabela ou grade.
+- **Player:** fila, recentes, aleatório, repetir, velocidade de 1x a 2x, teclas de mídia, tela da música com vinil e letra sincronizada.
+- **Fora do app:** playlist disponível offline e salvar em pasta ou pendrive.
+- **Aparência:** 30 temas, barra lateral redimensionável, menus de botão direito.
+
+## Onde ficam os dados
+
+| O quê | Onde |
+|---|---|
+| Músicas, capas, biblioteca | `Músicas\open-music\.biblioteca` (com S3: volume `open-music_alarik-storage`) |
+| Config do S3 (só se usar) | `%APPDATA%\open-music\config.json` |
+| Preferências, cache e offline | `%LOCALAPPDATA%\open-music` |
+| yt-dlp e ffmpeg baixados | `%USERPROFILE%\.yoinks\bin` |
+
+Apagar a pasta da biblioteca apaga todas as músicas. Com S3, `kiri compose down -v` faz o mesmo.
+
+## Documentação
+[AGENTS.md](AGENTS.md) · [CONTEXT.md](CONTEXT.md) · [ADRs](docs/adr) · [Progresso](docs/PROGRESS.md) · [Backlog Alexa](docs/backlog-alexa.md)
+
+## Aviso
+Baixe apenas o que você tem direito de baixar. O Alarik escuta só em `127.0.0.1`: não exponha sem TLS e autenticação.

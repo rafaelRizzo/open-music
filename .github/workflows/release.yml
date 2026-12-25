@@ -1,0 +1,30 @@
+# Uma tag v* gera o .exe e publica na aba Releases.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
+      - run: wails build
+      - run: go vet ./...
+      - run: go test ./...
+      - run: bun run typecheck
+        working-directory: frontend
+      - run: bun run test
+        working-directory: frontend
+      - run: gh release create $env:GITHUB_REF_NAME build/bin/open-music.exe --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
