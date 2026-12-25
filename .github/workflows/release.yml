@@ -77,6 +77,18 @@ jobs:
       # assinatura ad-hoc: sem ela o macOS diz que o app baixado está danificado
       - run: codesign --force --deep --sign - build/bin/open-music.app
       - run: ditto -c -k --keepParent build/bin/open-music.app open-music-macos.zip
+      # abre o app de verdade: compilar não prova que ele sobe (a captura mostra a tela)
+      - name: Abrir o app
+        run: |
+          open build/bin/open-music.app
+          sleep 30
+          screencapture -x tela-macos.png
+          pgrep -x open-music
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tela-macos
+          path: tela-macos.png
       - uses: actions/upload-artifact@v7
         with:
           name: open-music-macos
@@ -91,8 +103,15 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          pattern: open-music-*
           merge-multiple: true
-      - run: gh release create "$TAG" dist/* --generate-notes --verify-tag
+      # no reenvio do macOS (retry-macos.yml) a release já existe: só completa os arquivos
+      - run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --generate-notes --verify-tag
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
