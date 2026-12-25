@@ -4,6 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/rafaelRizzo/open-music/total)](https://github.com/rafaelRizzo/open-music/releases)
 [![Build](https://github.com/rafaelRizzo/open-music/actions/workflows/release.yml/badge.svg)](https://github.com/rafaelRizzo/open-music/actions/workflows/release.yml)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+![macOS](https://img.shields.io/badge/macOS-12%2B-000000?logo=apple)
 ![Go](https://img.shields.io/github/go-mod/go-version/rafaelRizzo/open-music)
 ![Wails](https://img.shields.io/badge/Wails-v2-DF0000)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -20,11 +21,23 @@ As telas usam uma biblioteca de demonstração, com nomes e capas inventados.
 
 ## Usar
 
+### Windows
+
 1. Instale o [Node](https://nodejs.org) (o yt-dlp usa para o YouTube).
 2. Na aba Releases, baixe o `open-music-amd64-installer.exe`, que instala só para o seu usuário e cria os atalhos. Sem instalar, baixe o `open-music.exe` e abra. Instalado, o app avisa quando há versão nova e atualiza pelo botão.
 
 Não precisa de servidor nem de container. Na primeira importação o app baixa o yt-dlp e, se não houver, o ffmpeg (cerca de 150 MB).
 O `.exe` não é assinado: o Windows pode avisar na primeira vez ("Mais informações", depois "Executar assim mesmo").
+
+### macOS
+
+1. Instale o Node e o ffmpeg com o [Homebrew](https://brew.sh): `brew install node ffmpeg`.
+2. Na aba Releases, baixe o `open-music-macos.zip`, descompacte e arraste o `open-music.app` para Aplicativos.
+3. O app não é assinado pela Apple. Na primeira vez, tente abrir e depois libere em Ajustes do Sistema, Privacidade e Segurança, "Abrir Mesmo Assim".
+
+Fechar a janela deixa a música tocando, e o ícone no Dock a traz de volta. Para sair, Cmd+Q.
+Os dados ficam em `~/Music/open-music`, `~/Library/Application Support/open-music` (config do S3), `~/Library/Caches/open-music` e `~/.yoinks/bin`.
+Para atualizar, baixe o zip novo.
 
 ## Gerar a build
 
@@ -32,10 +45,10 @@ Precisa de Go 1.26+, Bun e [Wails v2](https://wails.io).
 
 ```powershell
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
-wails build             # gera build/bin/open-music.exe
+wails build             # gera build/bin/open-music.exe (no macOS, open-music.app)
 ```
 
-Uma tag `v*` enviada ao GitHub gera e publica o `.exe` sozinha (`.github/workflows/release.yml`).
+Uma tag `v*` enviada ao GitHub gera e publica o `.exe` e o `.app` sozinha (`.github/workflows/release.yml`).
 
 ### Opcional: biblioteca num S3
 

@@ -1,9 +1,12 @@
-# Uma tag v* gera o .exe e publica na aba Releases.
+# Uma tag v* gera o .exe e o .app e publica na aba Releases.
+# Push na dev (ou rodando à mão) só compila e testa: o .app sai como artefato.
 name: release
 
 on:
   push:
+    branches: [dev]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -29,6 +32,32 @@ jobs:
         working-directory: frontend
       - run: bun run test
         working-directory: frontend
-      - run: gh release create $env:GITHUB_REF_NAME build/bin/open-music-amd64-installer.exe build/bin/open-music.exe --generate-notes
+      - if: github.ref_type == 'tag'
+        run: gh release create $env:GITHUB_REF_NAME build/bin/open-music-amd64-installer.exe build/bin/open-music.exe --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  macos:
+    needs: windows # a release já existe quando o zip sobe
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
+      - run: wails build -platform darwin/universal -ldflags "-X main.version=$GITHUB_REF_NAME"
+      - run: go vet ./...
+      - run: go test ./...
+      # assinatura ad-hoc: sem ela o macOS diz que o app baixado está danificado
+      - run: codesign --force --deep --sign - build/bin/open-music.app
+      - run: ditto -c -k --keepParent build/bin/open-music.app open-music-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-music-macos
+          path: open-music-macos.zip
+      - if: github.ref_type == 'tag'
+        run: gh release upload "$GITHUB_REF_NAME" open-music-macos.zip
         env:
           GH_TOKEN: ${{ github.token }}

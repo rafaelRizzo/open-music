@@ -86,8 +86,10 @@ Atualizar a cada etapa. É o ponto de retomada.
 - [x] Menos consumo na bandeja e minimizado
 - [x] Repositório publicado; release por tag conferida (até `v0.1.6`)
 - [x] README com badges e telas (`docs/screenshots`)
+- [x] Código e release preparados para macOS (ADR 0013)
 
 ## Pendente
+- [ ] Rodar o workflow no `macos-latest` e testar o `.app` num Mac: abrir, importar, tocar, fechar e reabrir pelo Dock, Cmd+C/V/Q, botões da janela sobre a barra
 - [ ] Conferir à mão o ícone e o menu da bandeja
 - [ ] Conferir à mão a tela sem S3 (sem botão de baixar e sem cache em Configurações)
 - [ ] Conferir à mão no `.exe`: arrastar, minimizar, maximizar e fechar pela barra própria; teclas de mídia do teclado
