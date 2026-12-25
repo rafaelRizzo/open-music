@@ -19,15 +19,16 @@ import { useUpdate } from "@/hooks/update/use-update"
 import { cn } from "@/lib/utils"
 import type { SidebarProps } from "./types"
 
-// isolate: o destaque (-z-10) fica atrás do texto e não some atrás do painel
+// conteúdo em z-10 e destaque em z-0, sem isolate: no meio do deslize ele não cobre o item vizinho
 const linkClass =
-    "relative isolate flex items-center gap-2 rounded-md px-2 py-1.5 text-muted-foreground text-xs outline-none transition-colors hover:text-foreground focus-visible:bg-muted data-popup-open:text-foreground data-[status=active]:text-foreground"
+    "relative flex [&>:not([data-pill])]:z-10 items-center gap-2 rounded-md px-2 py-1.5 text-muted-foreground text-xs outline-none transition-colors hover:text-foreground focus-visible:bg-muted data-popup-open:text-foreground data-[status=active]:text-foreground"
 
 // um só layoutId na barra: ao trocar de item, o destaque desliza do antigo para o novo
 const activePill = (
     <motion.span
+        data-pill
         layoutId="sidebar-active"
-        className="bg-muted absolute inset-0 -z-10"
+        className="bg-muted absolute inset-0 z-0"
         style={{ borderRadius: 8 }}
         transition={{ type: "spring", stiffness: 500, damping: 38 }}
     />
