@@ -19,6 +19,8 @@ Spotify local: baixa áudio com yt-dlp, guarda numa pasta do PC (ou num S3) e to
 | Importar | Baixar de um link e guardar na biblioteca |
 | Mix | Lista sem fim do YouTube. A importação para em 50 faixas |
 | Bloqueio | YouTube recusando pedidos por excesso. A importação para sem repetir |
+| Bandeja | Com "fechar para a bandeja" ligado, o X só esconde a janela. "Sair" no ícone encerra |
+| Atualização | Release mais nova no GitHub. O app instalado baixa e instala; o `.exe` solto só abre a página |
 | Exportar | "Salvar em pasta": cópias com nome legível e tags, fora do app |
 | Preferências | Escolhas da tela (tema, volume, fila, visão), em `prefs.json` neste PC |
 | Começo (head) | Primeiro 1 MB de uma faixa tocada, guardado para começar na hora |

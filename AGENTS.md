@@ -13,6 +13,8 @@ Spotify local: yt-dlp baixa, uma pasta do PC (ou um S3, ADR 0010) guarda, app Go
 | `internal/cache` | cache local e servidor de áudio em 127.0.0.1 |
 | `internal/ytdlp` | instalar e rodar o yt-dlp |
 | `internal/lyrics` | LRCLIB |
+| `internal/tray` | ícone na bandeja |
+| `internal/update` | release nova no GitHub e download do instalador |
 | `frontend/src/{routes,components,hooks,lib}` | React |
 | `deploy/` | compose do Alarik e `.env` (fora do git) |
 

@@ -82,15 +82,17 @@ Atualizar a cada etapa. É o ponto de retomada.
 - [x] Sem container: biblioteca em pasta por padrão, S3 opcional, ffmpeg baixado sozinho, release por tag (ADR 0010)
 
 - [x] Título longo desliza na tela da música; opção de fechar para a bandeja (ADR 0011)
+- [x] Atualizar pelo app, com botão em Configurações (ADR 0012)
+- [x] Menos consumo na bandeja e minimizado
+- [x] Repositório publicado; release por tag conferida (até `v0.1.6`)
+- [x] README com badges e telas (`docs/screenshots`)
 
 ## Pendente
 - [ ] Conferir à mão o ícone e o menu da bandeja
-- [ ] Publicar o repositório e conferir o workflow de release numa tag
 - [ ] Conferir à mão a tela sem S3 (sem botão de baixar e sem cache em Configurações)
 - [ ] Conferir à mão no `.exe`: arrastar, minimizar, maximizar e fechar pela barra própria; teclas de mídia do teclado
 - [ ] Trazer o roteiro de teste ponta a ponta para o repositório (hoje é descartável)
 - [ ] Alexa: ver `backlog-alexa.md`
-- [ ] Commit do código (aguardando o usuário)
 
 ## Limites conhecidos
 - Um aparelho por vez escrevendo na biblioteca (a última escrita vence).

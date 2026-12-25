@@ -1,6 +1,22 @@
 # open-music
 
+[![Release](https://img.shields.io/github/v/release/rafaelRizzo/open-music)](https://github.com/rafaelRizzo/open-music/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/rafaelRizzo/open-music/total)](https://github.com/rafaelRizzo/open-music/releases)
+[![Build](https://github.com/rafaelRizzo/open-music/actions/workflows/release.yml/badge.svg)](https://github.com/rafaelRizzo/open-music/actions/workflows/release.yml)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+![Go](https://img.shields.io/github/go-mod/go-version/rafaelRizzo/open-music)
+![Wails](https://img.shields.io/badge/Wails-v2-DF0000)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+
 Player desktop com a sua própria biblioteca: importa do YouTube com yt-dlp, guarda numa pasta do seu PC (ou num S3) e toca num app Go + Wails.
+
+![Biblioteca](docs/screenshots/home.png)
+
+| Playlist | Tela da música | Temas |
+|---|---|---|
+| ![Playlist](docs/screenshots/playlist.png) | ![Tela da música](docs/screenshots/now-playing.png) | ![Temas](docs/screenshots/themes.png) |
+
+As telas usam uma biblioteca de demonstração, com nomes e capas inventados.
 
 ## Usar
 
