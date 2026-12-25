@@ -6,7 +6,7 @@ import (
 )
 
 func TestParseProgress(t *testing.T) {
-	if p, s, title, ok := parseProgress(" 45.2%|1048576.5|A | B"); !ok || p != 45.2 || s != 1048576.5 || title != "A | B" {
+	if p, s, title, ok := parseProgress(` 45.2%|1048576.5|"\u2018A\u2019 | B"`); !ok || p != 45.2 || s != 1048576.5 || title != "‘A’ | B" {
 		t.Fatal(p, s, title, ok)
 	}
 	if p, s, _, ok := parseProgress("100%|NA"); !ok || p != 100 || s != 0 {

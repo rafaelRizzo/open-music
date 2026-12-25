@@ -4,6 +4,7 @@ package ytdlp
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -110,11 +111,13 @@ func failure(err error, stderr string) error {
 	return fmt.Errorf("yt-dlp: %w", err)
 }
 
-// parseProgress lê "45.2%|1048576|Título"; os bytes podem vir "NA".
+// parseProgress lê `45.2%|1048576|"Título"`; os bytes podem vir "NA".
+// O título vem em JSON (%(info.title)j): o progresso ignora --encoding e sai na codepage do Windows.
 func parseProgress(line string) (percent, bytes float64, title string, ok bool) {
 	// o título vem por último: pode ter "|"
 	pct, rest, _ := strings.Cut(line, "|")
-	done, title, _ := strings.Cut(rest, "|")
+	done, quoted, _ := strings.Cut(rest, "|")
+	_ = json.Unmarshal([]byte(quoted), &title) // "NA" sem título: fica vazio
 	percent, err := strconv.ParseFloat(strings.Trim(pct, " %"), 64)
 	bytes, _ = strconv.ParseFloat(strings.TrimSpace(done), 64)
 	return percent, bytes, title, err == nil
@@ -219,7 +222,7 @@ func download(ctx context.Context, bin, link, dir string, wholeList bool, audio 
 		"--write-thumbnail", "--convert-thumbnails", "jpg",
 		"--ignore-errors", "--no-warnings", "--newline", "--progress",
 		"--match-filters", "!is_live",
-		"--progress-template", "download:OM|%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(info.title)s",
+		"--progress-template", "download:OM|%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(info.title)j",
 		"-o", filepath.Join(dir, "%(extractor)s-%(id)s.%(ext)s"),
 	}
 	args = append(append(args, audio.args()...), listArgs(link, wholeList)...)
