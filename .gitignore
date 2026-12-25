@@ -13,6 +13,7 @@ frontend/package.json.md5
 frontend/dist/*
 !frontend/dist/.gitkeep
 build/bin/
+build/windows/installer/tmp/
 graphify-out/
 *.log
 *.exe

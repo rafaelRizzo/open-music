@@ -18,13 +18,17 @@ jobs:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
-      - run: wails build
+      # o wails só avisa quando falta o makensis: sem o instalador, o passo da release falha
+      - run: |
+          choco install nsis -y --no-progress
+          Add-Content $env:GITHUB_PATH "${env:ProgramFiles(x86)}\NSIS"
+      - run: wails build -nsis
       - run: go vet ./...
       - run: go test ./...
       - run: bun run typecheck
         working-directory: frontend
       - run: bun run test
         working-directory: frontend
-      - run: gh release create $env:GITHUB_REF_NAME build/bin/open-music.exe --generate-notes
+      - run: gh release create $env:GITHUB_REF_NAME build/bin/open-music-amd64-installer.exe build/bin/open-music.exe --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
