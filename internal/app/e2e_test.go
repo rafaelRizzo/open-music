@@ -18,7 +18,7 @@ func TestCleanMachine(t *testing.T) {
 		t.Skip("defina OPEN_MUSIC_E2E=1")
 	}
 	// dados do usuário ficam fora do alcance do teste
-	for _, name := range []string{"APPDATA", "LOCALAPPDATA", "USERPROFILE"} {
+	for _, name := range []string{"APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME"} {
 		t.Setenv(name, t.TempDir())
 	}
 	t.Setenv("PATH", filepath.Join(os.Getenv("SystemRoot"), "System32"))

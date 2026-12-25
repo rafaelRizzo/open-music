@@ -1,0 +1,36 @@
+# PR aceita na main: cria a próxima tag pelos commits e dispara a release.
+name: tag
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write # para disparar a release
+
+concurrency: tag
+
+jobs:
+  tag:
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: bash scripts/next-tag.sh --test
+      # tag criada com o GITHUB_TOKEN não dispara workflow: a release é chamada à mão
+      - run: |
+          tag=$(bash scripts/next-tag.sh)
+          if [ -z "$tag" ]; then
+            echo "Sem feat, fix, perf ou refactor desde a última tag: nada a publicar."
+            exit 0
+          fi
+          git tag "$tag"
+          git push origin "$tag"
+          gh workflow run release.yml --ref main -f tag="$tag"
+        env:
+          GH_TOKEN: ${{ github.token }}

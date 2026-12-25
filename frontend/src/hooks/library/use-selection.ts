@@ -1,5 +1,6 @@
-// Faixas marcadas numa lista, com os atalhos Ctrl+A, Esc e Delete.
+// Faixas marcadas numa lista, com os atalhos Ctrl+A (Cmd+A no macOS), Esc e Delete.
 import { useEffect, useRef, useState } from "react"
+import { isMac } from "@/lib/platform"
 import { togglePicked, unpickEvent } from "@/lib/selection"
 
 export function useSelection(ids: string[], onDelete: (ids: string[]) => void) {
@@ -32,11 +33,12 @@ export function useSelection(ids: string[], onDelete: (ids: string[]) => void) {
                 "input, textarea, [role=dialog], [role=alertdialog], [role=menu]",
             )
             if (busy) return
-            if (e.ctrlKey && e.key.toLowerCase() === "a") {
+            if ((isMac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "a") {
                 e.preventDefault()
                 selectAll()
             } else if (e.key === "Escape") clear()
-            else if (e.key === "Delete" && selected.length) onDelete(selected)
+            // a tecla "delete" do Mac envia Backspace
+            else if ((e.key === "Delete" || (isMac && e.key === "Backspace")) && selected.length) onDelete(selected)
         }
         window.addEventListener("keydown", onKey)
         return () => window.removeEventListener("keydown", onKey)

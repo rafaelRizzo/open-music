@@ -1,34 +1,98 @@
-# Uma tag v* gera o .exe e publica na aba Releases.
+# Publica quando há tag: disparado pelo tag.yml (na main, para o cache valer entre versões) ou
+# por uma tag v* enviada à mão. Em PR para a main só compila e testa.
 name: release
 
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag a publicar (vazio só compila)
 
 permissions:
   contents: write
+
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+  WAILS: v2.17.3
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
-      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
+      # compilar o CLI do Wails custa quase um minuto
+      - uses: actions/cache@v6
+        id: wails
+        with:
+          path: ~/go/bin
+          key: wails-${{ runner.os }}-${{ env.WAILS }}-${{ hashFiles('go.mod') }}
+      - if: steps.wails.outputs.cache-hit != 'true'
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS }}
       # o wails só avisa quando falta o makensis: sem o instalador, o passo da release falha
       - run: |
           choco install nsis -y --no-progress
           Add-Content $env:GITHUB_PATH "${env:ProgramFiles(x86)}\NSIS"
-      - run: wails build -nsis -ldflags "-X main.version=$env:GITHUB_REF_NAME"
+      - run: wails build -nsis -ldflags "-X main.version=$(if ($env:TAG) { $env:TAG } else { 'dev' })"
       - run: go vet ./...
       - run: go test ./...
       - run: bun run typecheck
         working-directory: frontend
       - run: bun run test
         working-directory: frontend
-      - run: gh release create $env:GITHUB_REF_NAME build/bin/open-music-amd64-installer.exe build/bin/open-music.exe --generate-notes
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-music-windows
+          path: build/bin/open-music*.exe
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v6
+        id: wails
+        with:
+          path: ~/go/bin
+          key: wails-${{ runner.os }}-${{ env.WAILS }}-${{ hashFiles('go.mod') }}
+      - if: steps.wails.outputs.cache-hit != 'true'
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS }}
+      - run: wails build -platform darwin/universal -ldflags "-X main.version=${TAG:-dev}"
+      - run: go vet ./...
+      - run: go test ./...
+      # assinatura ad-hoc: sem ela o macOS diz que o app baixado está danificado
+      - run: codesign --force --deep --sign - build/bin/open-music.app
+      - run: ditto -c -k --keepParent build/bin/open-music.app open-music-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-music-macos
+          path: open-music-macos.zip
+
+  # separado para os dois builds rodarem em paralelo; falha no macOS não segura o Windows
+  publish:
+    needs: [windows, macos]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (inputs.tag || github.ref_type == 'tag') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$TAG" dist/* --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -6,6 +6,7 @@ import { Tip } from "@/components/shared/tip"
 import { Button } from "@/components/ui/button"
 import { useBulkActions } from "@/hooks/library/use-bulk-actions"
 import { plural } from "@/lib/format"
+import { isMac } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import type { SelectionBarProps } from "./types"
 
@@ -25,7 +26,7 @@ export function SelectionBar({ tracks, playlist, onSelectAll, onClear }: Selecti
             <span className="mr-2 text-xs tabular-nums" aria-live="polite">
                 {plural(tracks.length, "selecionada")}
             </span>
-            <Tip label="Selecionar todas (Ctrl+A)">
+            <Tip label={`Selecionar todas (${isMac ? "⌘A" : "Ctrl+A"})`}>
                 <Button variant="ghost" size="icon-sm" aria-label="Selecionar todas" onClick={onSelectAll}>
                     <CheckCheck />
                 </Button>

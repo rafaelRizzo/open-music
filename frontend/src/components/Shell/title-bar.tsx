@@ -5,6 +5,7 @@ import { motion } from "motion/react"
 import type { MouseEvent } from "react"
 import { Disc } from "@/components/shared/glyphs"
 import { usePlayer } from "@/hooks/player/use-player"
+import { isMac } from "@/lib/platform"
 import { drag, noDrag, useMaximised, WindowControls } from "./window-controls"
 
 // o arrasto do Wails não solta uma janela maximizada: restaura sob o cursor e então arrasta
@@ -32,12 +33,14 @@ const dragMaximised = (down: MouseEvent) => {
 export function TitleBar() {
     const { current } = usePlayer()
     const maximised = useMaximised()
+    // o macOS arrasta e solta a janela maximizada sozinho
+    const restoreOnDrag = maximised && !isMac
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: duplo clique é atalho de mouse; o teclado usa o botão Maximizar
         <header
-            style={maximised ? noDrag : drag}
-            onMouseDown={maximised ? dragMaximised : undefined}
+            style={restoreOnDrag ? noDrag : drag}
+            onMouseDown={restoreOnDrag ? dragMaximised : undefined}
             onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && WindowToggleMaximise()}
             className="relative flex h-9 shrink-0 items-center justify-end select-none"
         >
@@ -69,7 +72,8 @@ export function TitleBar() {
                     </>
                 )}
             </div>
-            <WindowControls maximised={maximised} />
+            {/* no macOS os botões são os nativos, à esquerda */}
+            {!isMac && <WindowControls maximised={maximised} />}
         </header>
     )
 }

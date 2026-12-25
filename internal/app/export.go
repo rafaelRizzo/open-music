@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -60,11 +61,16 @@ func (a *App) ensureDefault(dir string) {
 
 func (a *App) OpenFolder(dir string) error {
 	a.ensureDefault(dir)
-	// só pasta: explorer com um arquivo o executaria
+	// só pasta: explorer e open com um arquivo o executariam
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return errors.New("a pasta não foi encontrada")
 	}
-	return exec.Command("explorer", filepath.Clean(dir)).Start()
+	dir = filepath.Clean(dir)
+	if goruntime.GOOS == "darwin" {
+		// "-a Finder": um .app é pasta, e o open puro o executaria
+		return exec.Command("open", "-a", "Finder", dir).Start()
+	}
+	return exec.Command("explorer", dir).Start()
 }
 
 // exportJobs: playlistID vazio leva todas as playlists e o que sobrar.

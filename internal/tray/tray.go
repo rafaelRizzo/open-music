@@ -1,3 +1,5 @@
+//go:build !darwin
+
 // Package tray é o ícone na bandeja do Windows.
 package tray
 

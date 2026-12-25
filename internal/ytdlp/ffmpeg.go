@@ -35,7 +35,7 @@ func ensureFFmpeg(ctx context.Context) error {
 		return nil
 	}
 	if ffmpegZip == "" {
-		return errors.New("o ffmpeg não foi encontrado neste computador")
+		return errors.New("o ffmpeg não foi encontrado neste computador.\nNo macOS, instale com: brew install ffmpeg")
 	}
 	dir, err := ffmpegDir()
 	if err != nil {

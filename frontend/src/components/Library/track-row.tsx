@@ -40,7 +40,8 @@ export function TrackRow(props: TrackRowProps) {
                         onDoubleClick={(e) => {
                             // coração, capa e menus têm clique próprio (o menu é portal: fica fora do li)
                             const target = e.target as HTMLElement
-                            if (selecting || e.ctrlKey || e.shiftKey || !e.currentTarget.contains(target)) return
+                            if (selecting || e.ctrlKey || e.metaKey || e.shiftKey || !e.currentTarget.contains(target))
+                                return
                             if (!target.closest("[data-action], button:not([data-title])")) play()
                         }}
                         className={cn(

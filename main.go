@@ -6,11 +6,14 @@ import (
 	"embed"
 	"log"
 	"os"
+	goruntime "runtime"
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -67,6 +70,12 @@ func main() {
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) { open() },
 		}
 	}
+	isMac := goruntime.GOOS == "darwin"
+	var appMenu *menu.Menu // no Windows um menu viraria barra na janela
+	if isMac {
+		// sem o menu de edição o macOS não entrega Cmd+C, Cmd+V nem Cmd+Q
+		appMenu = menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu(), menu.WindowMenu())
+	}
 	err = wails.Run(&options.App{
 		SingleInstanceLock: lock,
 		Title:              "open-music",
@@ -75,8 +84,13 @@ func main() {
 		WindowStartState:   state,
 		MinWidth:           900,
 		MinHeight:          560,
-		Frameless:          true, // a barra de título é desenhada pelo frontend
-		StartHidden:        hidden,
+		// no Windows a barra de título é desenhada pelo frontend; no macOS ficam os botões nativos
+		Frameless: !isMac,
+		Mac:       &mac.Options{TitleBar: mac.TitleBarHidden()},
+		Menu:      appMenu,
+		// no macOS o botão vermelho só esconde o app (o Dock reabre) e o Cmd+Q sai
+		HideWindowOnClose: isMac,
+		StartHidden:       hidden,
 		// o frontend decide quando mostrar (Configurações); desligado aqui o ajuste não teria efeito
 		EnableDefaultContextMenu: true,
 		// abre sempre em 100%; a faixa do zoom é limitada no frontend (lib/zoom.ts)
@@ -98,7 +112,7 @@ func main() {
 					log.Print(err)
 				}
 			}
-			if quitting.Load() || local.Prefs()["close-to-tray"] != "true" {
+			if isMac || quitting.Load() || local.Prefs()["close-to-tray"] != "true" {
 				return false // não impede o fechamento
 			}
 			tray.Show(icon, open, quit)
