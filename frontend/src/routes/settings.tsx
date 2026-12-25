@@ -4,6 +4,7 @@ import { DownloadPicker } from "@/components/Settings/download-picker"
 import { ExportPicker } from "@/components/Settings/export-picker"
 import { ThemePicker } from "@/components/Settings/theme-picker"
 import { TitleCasePicker } from "@/components/Settings/title-case-picker"
+import { UpdateSection } from "@/components/Settings/update-section"
 import { Spinner } from "@/components/shared/glyphs"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -114,6 +115,8 @@ function SettingsPage() {
                         />
                     </div>
                 </Section>
+
+                <UpdateSection Section={Section} />
 
                 <Section title="Modo desenvolvedor" hint="O inspetor também abre com Ctrl+Shift+F12.">
                     <div className="flex items-center justify-between gap-4 text-xs">

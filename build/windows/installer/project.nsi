@@ -52,6 +52,7 @@ VIAddVersionKey "ProductName"     "${INFO_PRODUCTNAME}"
 ManifestDPIAware true
 
 !include "MUI.nsh"
+!include "LogicLib.nsh"
 
 !define MUI_ICON "..\icon.ico"
 !define MUI_UNICON "..\icon.ico"
@@ -97,6 +98,18 @@ Section
 
     SetOutPath $INSTDIR
 
+    # atualização pelo app (/S): ele ainda está fechando e segura o .exe por um instante
+    ${If} ${Silent}
+        ${For} $0 1 60
+            ClearErrors
+            Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
+            ${IfNot} ${Errors}
+                ${ExitFor}
+            ${EndIf}
+            Sleep 500
+        ${Next}
+    ${EndIf}
+
     !insertmacro wails.files
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
@@ -106,6 +119,10 @@ Section
     !insertmacro wails.associateCustomProtocols
 
     !insertmacro wails.writeUninstaller
+
+    ${If} ${Silent}
+        Exec '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
+    ${EndIf}
 SectionEnd
 
 Section "uninstall"

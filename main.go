@@ -25,6 +25,9 @@ var assets embed.FS
 //go:embed build/windows/icon.ico
 var icon []byte
 
+// preenchida no build da release com -ldflags
+var version = "dev"
+
 func main() {
 	local, err := cache.New()
 	if err != nil {
@@ -54,6 +57,7 @@ func main() {
 		quitting.Store(true)
 		runtime.Quit(ui)
 	}
+	api.Version, api.Quit = version, quit
 	// com o app na bandeja, abrir o atalho de novo só mostra a janela: duas cópias
 	// gravariam na mesma biblioteca. Os testes escondidos rodam ao lado do app do usuário.
 	var lock *options.SingleInstanceLock

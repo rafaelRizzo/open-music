@@ -5,7 +5,7 @@ Player desktop com a sua própria biblioteca: importa do YouTube com yt-dlp, gua
 ## Usar
 
 1. Instale o [Node](https://nodejs.org) (o yt-dlp usa para o YouTube).
-2. Na aba Releases, baixe o `open-music-amd64-installer.exe`, que instala só para o seu usuário e cria os atalhos. Sem instalar, baixe o `open-music.exe` e abra.
+2. Na aba Releases, baixe o `open-music-amd64-installer.exe`, que instala só para o seu usuário e cria os atalhos. Sem instalar, baixe o `open-music.exe` e abra. Instalado, o app avisa quando há versão nova e atualiza pelo botão.
 
 Não precisa de servidor nem de container. Na primeira importação o app baixa o yt-dlp e, se não houver, o ffmpeg (cerca de 150 MB).
 O `.exe` não é assinado: o Windows pode avisar na primeira vez ("Mais informações", depois "Executar assim mesmo").

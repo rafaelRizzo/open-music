@@ -23,6 +23,9 @@ func New(c *cache.Cache) *App { return &App{cache: c} }
 
 // App é o que o frontend enxerga.
 type App struct {
+	Version string // tag da release; "dev" fora dela
+	Quit    func() // sai de verdade, mesmo com "fechar para a bandeja"
+
 	ctx   context.Context
 	cache *cache.Cache
 

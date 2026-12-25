@@ -1,18 +1,20 @@
 // Navegação lateral e playlists.
 
 import { Link } from "@tanstack/react-router"
-import { CircleArrowDown, Disc3, Heart, Library, Plus, Settings } from "lucide-react"
+import { CircleArrowDown, CircleArrowUp, Disc3, Heart, Library, Plus, Settings } from "lucide-react"
 import type { ReactElement } from "react"
 import { PlaylistCover } from "@/components/Library/playlist-cover"
 import { useDialogs } from "@/components/Menus/dialogs-context"
 import { contextParts } from "@/components/Menus/menu-parts"
 import { PlaylistMenuItems } from "@/components/Menus/playlist-menu-items"
+import { Spinner } from "@/components/shared/glyphs"
 import { Tip } from "@/components/shared/tip"
 import { Button } from "@/components/ui/button"
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLibrary } from "@/hooks/library/use-library"
 import { useCache } from "@/hooks/offline/use-cache"
+import { useUpdate } from "@/hooks/update/use-update"
 import { cn } from "@/lib/utils"
 import type { SidebarProps } from "./types"
 
@@ -29,6 +31,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
     const { playlists } = useLibrary()
     const { isOffline } = useCache()
     const open = useDialogs()
+    const update = useUpdate()
     const link = cn(linkClass, compact && "justify-center px-0")
     // recolhida, o nome sai da tela e vira dica
     const hint = (label: string, element: ReactElement) =>
@@ -107,6 +110,19 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
                     ))}
                 </div>
             </ScrollArea>
+
+            {update.status?.available &&
+                hint(
+                    "Atualizar o app",
+                    <button type="button" className={link} disabled={update.installing} onClick={update.apply}>
+                        {update.installing ? (
+                            <Spinner className="size-4 shrink-0" />
+                        ) : (
+                            <CircleArrowUp className="size-4 shrink-0" />
+                        )}
+                        {text(update.installing ? "Atualizando" : `Atualizar para ${update.status.latest}`)}
+                    </button>,
+                )}
 
             {hint(
                 "Configurações",

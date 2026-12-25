@@ -22,7 +22,7 @@ jobs:
       - run: |
           choco install nsis -y --no-progress
           Add-Content $env:GITHUB_PATH "${env:ProgramFiles(x86)}\NSIS"
-      - run: wails build -nsis
+      - run: wails build -nsis -ldflags "-X main.version=$env:GITHUB_REF_NAME"
       - run: go vet ./...
       - run: go test ./...
       - run: bun run typecheck
