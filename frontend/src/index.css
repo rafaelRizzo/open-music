@@ -237,3 +237,8 @@ body {
 body:has([aria-haspopup][aria-expanded="true"]) [data-slot="tooltip-content"] {
     display: none;
 }
+
+/* na bandeja: pula o desenho e as animações sem perder estado nem rolagem */
+[data-tray] #root {
+    content-visibility: hidden;
+}

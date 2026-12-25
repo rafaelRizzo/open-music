@@ -1,7 +1,8 @@
-// Marca o <html> enquanto a janela está minimizada, para o CSS parar o que anima sem ninguém ver.
-import { WindowIsMinimised } from "@wails/runtime/runtime"
+// Marca o <html> enquanto a janela está minimizada ou na bandeja, para o CSS parar o que ninguém vê.
+import { EventsOn, WindowIsMinimised } from "@wails/runtime/runtime"
 
 export const watchMinimised = () => {
+    EventsOn("window:tray", (on: boolean) => document.documentElement.toggleAttribute("data-tray", on))
     const sync = async () => {
         const hidden = document.hidden || (await WindowIsMinimised())
         document.documentElement.toggleAttribute("data-minimised", hidden)

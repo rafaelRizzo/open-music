@@ -48,6 +48,7 @@ func main() {
 			runtime.WindowUnminimise(ui)
 		}
 		runtime.WindowShow(ui)
+		runtime.EventsEmit(ui, "window:tray", false)
 	}
 	quit := func() {
 		quitting.Store(true)
@@ -98,6 +99,8 @@ func main() {
 			}
 			tray.Show(icon, open, quit)
 			runtime.WindowHide(ctx)
+			// o webview continua "visível" escondido: o frontend precisa parar de desenhar
+			runtime.EventsEmit(ctx, "window:tray", true)
 			return true
 		},
 		Bind: []any{api},
