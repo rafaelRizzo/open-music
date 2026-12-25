@@ -1,11 +1,12 @@
 # Uma tag v* gera o .exe e o .app e publica na aba Releases.
-# Push na dev (ou rodando à mão) só compila e testa: o .app sai como artefato.
+# Em PR para a main (ou rodando à mão) só compila e testa: o .app sai como artefato.
 name: release
 
 on:
   push:
-    branches: [dev]
     tags: ["v*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
