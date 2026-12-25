@@ -13,6 +13,7 @@ import { useCache } from "@/hooks/offline/use-cache"
 import { useTheme } from "@/hooks/use-theme"
 import { browserMenuEnabled, setBrowserMenu } from "@/lib/browser-menu"
 import { formatBytes } from "@/lib/format"
+import { savePref } from "@/lib/prefs"
 
 export const Route = createFileRoute("/settings")({ component: SettingsPage })
 
@@ -98,6 +99,21 @@ function SettingsPage() {
                         </fieldset>
                     </Section>
                 )}
+
+                <Section
+                    title="Ao fechar"
+                    hint={"A música continua tocando com a janela fechada.\nPara sair, botão direito no ícone e Sair."}
+                >
+                    <div className="flex items-center justify-between gap-4 text-xs">
+                        <label htmlFor="close-to-tray">Ir para a bandeja em vez de fechar</label>
+                        <Switch
+                            id="close-to-tray"
+                            defaultChecked={localStorage.getItem("close-to-tray") === "true"}
+                            // sem atraso: o X pode vir logo em seguida
+                            onCheckedChange={(on) => savePref("close-to-tray", String(on), 0)}
+                        />
+                    </div>
+                </Section>
 
                 <Section title="Modo desenvolvedor" hint="O inspetor também abre com Ctrl+Shift+F12.">
                     <div className="flex items-center justify-between gap-4 text-xs">

@@ -213,6 +213,18 @@ body {
   }
 }
 
+/* texto que não cabe (components/shared/marquee): para nas pontas e desliza entre elas */
+@keyframes marquee {
+    0%,
+    15% {
+        transform: translateX(0);
+    }
+    85%,
+    100% {
+        transform: translateX(var(--overflow));
+    }
+}
+
 /* Configurações: nome das músicas */
 [data-titles="upper"] [data-title] {
     text-transform: uppercase;

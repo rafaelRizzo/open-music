@@ -6,6 +6,7 @@ import (
 	"embed"
 	"log"
 	"os"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -15,10 +16,14 @@ import (
 
 	"open-music/internal/app"
 	"open-music/internal/cache"
+	"open-music/internal/tray"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+//go:embed build/windows/icon.ico
+var icon []byte
 
 func main() {
 	local, err := cache.New()
@@ -36,22 +41,48 @@ func main() {
 	if window.Maximised && !hidden { // maximizar mostraria a janela
 		state = options.Maximised
 	}
+	var ui context.Context // da janela; só existe depois do OnStartup
+	var quitting atomic.Bool
+	open := func() {
+		if runtime.WindowIsMinimised(ui) {
+			runtime.WindowUnminimise(ui)
+		}
+		runtime.WindowShow(ui)
+	}
+	quit := func() {
+		quitting.Store(true)
+		runtime.Quit(ui)
+	}
+	// com o app na bandeja, abrir o atalho de novo só mostra a janela: duas cópias
+	// gravariam na mesma biblioteca. Os testes escondidos rodam ao lado do app do usuário.
+	var lock *options.SingleInstanceLock
+	if !hidden {
+		lock = &options.SingleInstanceLock{
+			UniqueId:               "open-music",
+			OnSecondInstanceLaunch: func(options.SecondInstanceData) { open() },
+		}
+	}
 	err = wails.Run(&options.App{
-		Title:            "open-music",
-		Width:            window.Width,
-		Height:           window.Height,
-		WindowStartState: state,
-		MinWidth:         900,
-		MinHeight:        560,
-		Frameless:        true, // a barra de título é desenhada pelo frontend
-		StartHidden:      hidden,
+		SingleInstanceLock: lock,
+		Title:              "open-music",
+		Width:              window.Width,
+		Height:             window.Height,
+		WindowStartState:   state,
+		MinWidth:           900,
+		MinHeight:          560,
+		Frameless:          true, // a barra de título é desenhada pelo frontend
+		StartHidden:        hidden,
 		// o frontend decide quando mostrar (Configurações); desligado aqui o ajuste não teria efeito
 		EnableDefaultContextMenu: true,
 		// abre sempre em 100%; a faixa do zoom é limitada no frontend (lib/zoom.ts)
 		Windows:          &windows.Options{ZoomFactor: 1, IsZoomControlEnabled: true, DisablePinchZoom: true},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 10, G: 10, B: 10, A: 1},
-		OnStartup:        api.Startup,
+		OnStartup: func(ctx context.Context) {
+			ui = ctx
+			api.Startup(ctx)
+		},
+		OnShutdown: func(context.Context) { tray.Remove() },
 		OnBeforeClose: func(ctx context.Context) bool {
 			if !runtime.WindowIsMinimised(ctx) {
 				// maximizada, o tamanho atual é o da tela: mantém o último tamanho solto
@@ -62,7 +93,12 @@ func main() {
 					log.Print(err)
 				}
 			}
-			return false // não impede o fechamento
+			if quitting.Load() || local.Prefs()["close-to-tray"] != "true" {
+				return false // não impede o fechamento
+			}
+			tray.Show(icon, open, quit)
+			runtime.WindowHide(ctx)
+			return true
 		},
 		Bind: []any{api},
 	})

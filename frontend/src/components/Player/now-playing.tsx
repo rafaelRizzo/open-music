@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react"
 import { motion } from "motion/react"
 import { type PointerEvent, useEffect, useState } from "react"
 import { Disc } from "@/components/shared/glyphs"
+import { Marquee } from "@/components/shared/marquee"
 import { Tip } from "@/components/shared/tip"
 import { Button } from "@/components/ui/button"
 import { useAudioTime, usePlayer } from "@/hooks/player/use-player"
@@ -162,8 +163,8 @@ export function NowPlaying({ onClose }: NowPlayingProps) {
                     <Orbit key={current.id} duration={current.duration} />
                 </div>
                 <div className="w-full shrink-0 space-y-0.5 text-center">
-                    <h2 data-title className="truncate text-2xl font-semibold tracking-tight">
-                        {current.title}
+                    <h2 data-title className="text-2xl font-semibold tracking-tight">
+                        <Marquee key={current.id}>{current.title}</Marquee>
                     </h2>
                     <p className="text-muted-foreground truncate text-sm">{current.artist}</p>
                     {centered && (

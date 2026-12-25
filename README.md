@@ -37,7 +37,7 @@ O config passa a valer no lugar da pasta. As músicas que já estavam na pasta n
 - **Biblioteca:** favoritas, álbuns, playlists (criar, renomear, reordenar, foto própria), seleção múltipla, edição de dados e capa, tabela ou grade.
 - **Player:** fila, recentes, aleatório, repetir, velocidade de 1x a 2x, teclas de mídia, tela da música com vinil e letra sincronizada.
 - **Fora do app:** playlist disponível offline e salvar em pasta ou pendrive.
-- **Aparência:** 30 temas, barra lateral redimensionável, menus de botão direito.
+- **Aparência:** 30 temas, barra lateral redimensionável, menus de botão direito, fechar para a bandeja.
 
 ## Onde ficam os dados
 

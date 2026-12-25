@@ -11,4 +11,4 @@ Pedido: interface desktop com Go + Wails. A CLI instalada é a v2.17. O dynamic-
 - Router em hash: o webview não tem servidor para resolver rotas. Sem axios: a comunicação é por bindings.
 
 ## Consequências
-Recursos da v3 (várias janelas, tray) ficam de fora.
+Recursos da v3 (várias janelas, tray) ficam de fora. A bandeja veio depois, por biblioteca (ADR 0011).

@@ -81,7 +81,10 @@ Atualizar a cada etapa. É o ponto de retomada.
 
 - [x] Sem container: biblioteca em pasta por padrão, S3 opcional, ffmpeg baixado sozinho, release por tag (ADR 0010)
 
+- [x] Título longo desliza na tela da música; opção de fechar para a bandeja (ADR 0011)
+
 ## Pendente
+- [ ] Conferir à mão o ícone e o menu da bandeja
 - [ ] Publicar o repositório e conferir o workflow de release numa tag
 - [ ] Conferir à mão a tela sem S3 (sem botão de baixar e sem cache em Configurações)
 - [ ] Conferir à mão no `.exe`: arrastar, minimizar, maximizar e fechar pela barra própria; teclas de mídia do teclado
