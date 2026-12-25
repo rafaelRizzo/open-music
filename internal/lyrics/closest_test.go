@@ -3,7 +3,7 @@ package lyrics
 import "testing"
 
 func TestClosest(t *testing.T) {
-	text := "[00:01.00]a"
+	text := "[00:01.00]a\n[00:02.00]b"
 	hit := func(name string, seconds float64) Lyrics {
 		return Lyrics{TrackName: name, Duration: &seconds, SyncedLyrics: &text}
 	}

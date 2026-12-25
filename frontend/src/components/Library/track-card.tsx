@@ -91,7 +91,7 @@ export function TrackCard(props: TrackRowProps) {
                 </div>
                 <div className="flex items-start gap-1 pt-2">
                     <div className="min-w-0 flex-1">
-                        <p className={cn("flex items-center gap-1.5 text-sm", active && "font-semibold")}>
+                        <p className={cn("flex items-center gap-1.5 text-sm", active && "text-primary font-semibold")}>
                             {active && <Equalizer playing={player.playing} />}
                             <span data-title className="truncate">
                                 {track.title}

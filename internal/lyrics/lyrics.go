@@ -23,8 +23,9 @@ import (
 
 // Letra na LRCLIB (gratuita, sem chave). A busca roda no Go pro CSP do frontend continuar sem rede.
 
+var lyricsAPI = "https://lrclib.net/api" // os testes apontam para um servidor local
+
 const (
-	lyricsAPI = "https://lrclib.net/api"
 	// faixas em cache; ao encher, recomeça do zero
 	lyricsCacheMax = 40
 	// diferença máxima de duração (s) pra contar como a mesma gravação
@@ -38,7 +39,8 @@ type Lyrics struct {
 	Duration     *float64 `json:"duration,omitempty"`
 }
 
-func filled(s *string) bool      { return s != nil && strings.TrimSpace(*s) != "" }
+// uma linha só não é letra: a base tem comentário cadastrado como letra ("Ascending hearing this")
+func filled(s *string) bool      { return s != nil && strings.Contains(strings.TrimSpace(*s), "\n") }
 func (l Lyrics) hasSynced() bool { return filled(l.SyncedLyrics) }
 func (l Lyrics) hasText() bool   { return l.hasSynced() || filled(l.PlainLyrics) }
 
@@ -110,6 +112,11 @@ func sameDuration(hits []Lyrics, duration float64) []Lyrics {
 	return slices.DeleteFunc(hits, func(h Lyrics) bool {
 		return h.Duration == nil || math.Abs(*h.Duration-duration) > durationSlack
 	})
+}
+
+// sameName descarta o que a busca por aproximação trouxe com outro título.
+func sameName(hits []Lyrics, name string) []Lyrics {
+	return slices.DeleteFunc(hits, func(h Lyrics) bool { return !strings.EqualFold(fold(h.TrackName), name) })
 }
 
 // closest escolhe, entre as que têm o título, a de duração mais próxima: versão de TV e completa
@@ -192,17 +199,20 @@ func fetchLyrics(title, artist, album string, duration float64) (*Lyrics, error)
 		return hits, err
 	}
 	var best *Lyrics
+	// a base já tem a faixa deste artista: se não há letra nela, a de outro artista seria outra música
+	known := found
 	for _, name := range titleVariants(title) {
 		hits, err := search(url.Values{"track_name": {name}, "artist_name": {fold(firstArtist(artist))}})
 		if err != nil {
 			return nil, err
 		}
+		known = known || len(hits) > 0
 		if best = bestLyrics(hits, duration); best != nil {
 			break
 		}
 	}
 	// o "artista" do vídeo pode ser o anime ou o álbum: a busca livre também olha o álbum
-	if best == nil && plain == nil {
+	if best == nil && plain == nil && !known {
 		name := titleVariants(title)[len(titleVariants(title))-1]
 		hits, err := search(url.Values{"q": {name + " " + fold(firstArtist(artist))}})
 		if err != nil {
@@ -211,16 +221,20 @@ func fetchLyrics(title, artist, album string, duration float64) (*Lyrics, error)
 		best = closest(hits, name, duration)
 	}
 	// vídeos com artista errado ou nome trocado ("Bury the Light" no campo de artista):
-	// sem artista, só vale a mesma duração
+	// sem artista, só vale o mesmo nome, com mais de uma palavra, na mesma duração.
+	// Uma palavra só casa com qualquer coisa: o artista "Takeoff" trazia a letra de outra música.
 	for _, name := range []string{fold(artist), fold(title)} {
-		if best != nil || plain != nil || name == "" {
+		if best != nil || plain != nil || known {
 			break
+		}
+		if len(strings.Fields(name)) < 2 {
+			continue
 		}
 		hits, err := search(url.Values{"track_name": {name}})
 		if err != nil {
 			return nil, err
 		}
-		best = bestLyrics(sameDuration(hits, duration), duration)
+		best = bestLyrics(sameDuration(sameName(hits, name), duration), duration)
 	}
 	if best != nil && (best.hasSynced() || plain == nil) {
 		return best, nil

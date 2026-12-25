@@ -46,18 +46,19 @@ export function TrackRow(props: TrackRowProps) {
                         }}
                         className={cn(
                             "group hover:bg-muted/60 has-focus-visible:bg-muted/60 data-popup-open:bg-muted flex items-center gap-3 rounded-md px-3 py-1.5",
+                            active && "bg-primary/10 hover:bg-primary/15",
                             selected && "bg-muted hover:bg-muted",
                         )}
                     />
                 }
             >
                 <span className="text-muted-foreground relative mr-2 flex w-6 justify-end text-xs tabular-nums">
-                    <span className={cn("group-hover:invisible", selecting && "invisible")}>
+                    <span className={cn("group-hover:invisible", active && "text-primary", selecting && "invisible")}>
                         {/* pausada, as barras viram três pontos: volta o número, em destaque */}
                         {active && player.playing ? (
                             <Equalizer playing />
                         ) : (
-                            <span className={cn(active && "text-foreground font-semibold")}>{position + 1}</span>
+                            <span className={cn(active && "font-semibold")}>{position + 1}</span>
                         )}
                     </span>
                     <span
@@ -95,7 +96,10 @@ export function TrackRow(props: TrackRowProps) {
                     className="min-w-0 flex-[4] rounded-sm text-left outline-none"
                 >
                     <span className="min-w-0">
-                        <span data-title className={cn("block truncate text-sm", active && "font-semibold")}>
+                        <span
+                            data-title
+                            className={cn("block truncate text-sm", active && "text-primary font-semibold")}
+                        >
                             {track.title}
                         </span>
                         <span className="text-muted-foreground block truncate text-xs">{track.artist}</span>
