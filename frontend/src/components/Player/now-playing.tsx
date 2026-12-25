@@ -168,9 +168,15 @@ export function NowPlaying({ onClose }: NowPlayingProps) {
                     </h2>
                     <p className="text-muted-foreground truncate text-sm">{current.artist}</p>
                     {centered && (
-                        <p className="text-muted-foreground/70 pt-3 text-xs">
+                        // aviso passageiro: some sozinho, mas guarda o lugar para o disco não pular
+                        <motion.p
+                            key={current.id}
+                            animate={{ opacity: 0 }}
+                            transition={{ delay: 4, duration: 0.6 }}
+                            className="text-muted-foreground/70 pt-3 text-xs"
+                        >
                             {lyrics.error ? "Não deu para buscar a letra" : "Letra não encontrada"}
-                        </p>
+                        </motion.p>
                     )}
                 </div>
             </motion.div>
