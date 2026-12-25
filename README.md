@@ -49,6 +49,7 @@ wails build             # gera build/bin/open-music.exe (no macOS, open-music.ap
 ```
 
 Uma tag `v*` enviada ao GitHub gera e publica o `.exe` e o `.app` sozinha (`.github/workflows/release.yml`).
+Ao aceitar uma PR na `main`, `.github/workflows/tag.yml` cria a tag pelos commits (`feat` sobe o minor, `fix`, `perf` e `refactor` o patch, `!` ou `BREAKING CHANGE` o major) e dispara a release. Só `docs`, `chore` e `ci` não publicam.
 
 ### Opcional: biblioteca num S3
 
