@@ -15,6 +15,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/component
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLibrary } from "@/hooks/library/use-library"
 import { useCache } from "@/hooks/offline/use-cache"
+import { usePlayer } from "@/hooks/player/use-player"
 import { useUpdate } from "@/hooks/update/use-update"
 import { cn } from "@/lib/utils"
 import type { SidebarProps } from "./types"
@@ -44,6 +45,7 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
     const { playlists } = useLibrary()
     const { isOffline } = useCache()
     const open = useDialogs()
+    const player = usePlayer()
     const update = useUpdate()
     const path = useLocation({ select: (l) => l.pathname })
     const link = cn(linkClass, compact && "justify-center px-0")
@@ -105,6 +107,8 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
                                             params={{ id: p.id }}
                                             draggable={false}
                                             className={link}
+                                            // duplo clique toca do começo, como o "Tocar" do menu
+                                            onDoubleClick={() => player.playList(p.trackIds, false)}
                                         />
                                     }
                                 >
