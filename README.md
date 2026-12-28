@@ -32,12 +32,18 @@ O `.exe` não é assinado: o Windows pode avisar na primeira vez ("Mais informa�
 ### macOS
 
 1. Instale o Node e o ffmpeg com o [Homebrew](https://brew.sh): `brew install node ffmpeg`.
-2. Na aba Releases, baixe o `open-music-macos.zip`, descompacte e arraste o `open-music.app` para Aplicativos.
-3. O app não é assinado pela Apple. Na primeira vez, tente abrir e depois libere em Ajustes do Sistema, Privacidade e Segurança, "Abrir Mesmo Assim".
+2. Na aba Releases, baixe o `open-music-macos.dmg`, abra e arraste o `open-music.app` para Aplicativos.
+3. O app não é assinado pela Apple. Antes de abrir pela primeira vez, rode no Terminal:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/open-music.app
+   ```
+
+   Sem Terminal: tente abrir e depois libere em Ajustes do Sistema, Privacidade e Segurança, "Abrir Mesmo Assim".
 
 Fechar a janela deixa a música tocando, e o ícone no Dock a traz de volta. Para sair, Cmd+Q.
 Os dados ficam em `~/Music/open-music`, `~/Library/Application Support/open-music` (config do S3), `~/Library/Caches/open-music` e `~/.yoinks/bin`.
-Para atualizar, baixe o zip novo.
+Para atualizar, baixe o dmg novo e rode o comando de novo.
 
 ## Gerar a build
 

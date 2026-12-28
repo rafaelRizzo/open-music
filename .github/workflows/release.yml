@@ -76,7 +76,13 @@ jobs:
       - run: go test ./...
       # assinatura ad-hoc: sem ela o macOS diz que o app baixado está danificado
       - run: codesign --force --deep --sign - build/bin/open-music.app
-      - run: ditto -c -k --keepParent build/bin/open-music.app open-music-macos.zip
+      # o atalho para Aplicativos permite arrastar e soltar dentro do próprio dmg
+      - run: |
+          mkdir dmg
+          ditto build/bin/open-music.app dmg/open-music.app
+          ln -s /Applications dmg/Applications
+          cp build/darwin/LEIA-ME.txt dmg/
+          hdiutil create -volname open-music -srcfolder dmg -format UDZO open-music-macos.dmg
       # abre o app de verdade: compilar não prova que ele sobe (a captura mostra a tela)
       - name: Abrir o app
         run: |
@@ -92,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: open-music-macos
-          path: open-music-macos.zip
+          path: open-music-macos.dmg
 
   # separado para os dois builds rodarem em paralelo; falha no macOS não segura o Windows
   publish:
@@ -110,8 +116,13 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --generate-notes --verify-tag
+            gh release create "$TAG" dist/* --generate-notes --verify-tag --notes "$NOTES"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NOTES: |
+            **macOS:** abra o `.dmg`, arraste o app para Aplicativos e rode no Terminal:
+            ```sh
+            xattr -dr com.apple.quarantine /Applications/open-music.app
+            ```
