@@ -1,0 +1,6 @@
+﻿1. Arraste o open-music para a pasta Applications.
+2. O app não é assinado pela Apple. Abra o Terminal e rode:
+
+xattr -dr com.apple.quarantine /Applications/open-music.app
+
+3. Abra o open-music.
