@@ -1,5 +1,6 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { createRootRoute, Outlet, useRouterState } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
+import { DragProvider } from "@/components/Library/drag-provider"
 import { DialogsProvider } from "@/components/Menus/dialogs-provider"
 import { LyricsPanel } from "@/components/Player/lyrics-panel"
 import { NowPlaying } from "@/components/Player/now-playing"
@@ -45,7 +46,6 @@ function RootLayout() {
     }
     useCacheEvents()
     const { mode } = useTheme()
-    const { pauses } = usePlayer()
     const [sidebarWidth] = useState(() => Number(localStorage.getItem(sidebarKey)) || 208)
     const [compact, setCompact] = useState(sidebarWidth < sidebarMin)
 
@@ -56,90 +56,103 @@ function RootLayout() {
     // a tela grande cobre o resto: o que está atrás não recebe clique nem foco
     const covered = expanded && !!current
 
+    // em janela estreita a letra cobre a lista: navegar (artista na barra) precisa mostrá-la
+    const path = useRouterState({ select: (s) => s.location.pathname })
+    const shownPath = useRef(path)
     useEffect(() => {
-        // pausar fecha a letra
-        if (pauses) setPanel((open) => (open === "lyrics" ? "" : open))
-    }, [pauses])
+        if (shownPath.current !== path && window.innerWidth < 1100) setPanel("")
+        shownPath.current = path
+    }, [path])
 
     return (
         <DialogsProvider>
-            <div className="flex h-screen flex-col overflow-hidden">
-                <TitleBar />
-                <Splash loading={loading} />
-                <div className="flex min-h-0 flex-1 flex-col gap-(--gap,0.5rem) px-(--gap,0.5rem) pb-(--gap,0.5rem)">
-                    <div className="relative flex min-h-0 flex-1">
-                        {covered && <NowPlaying onClose={() => setExpanded(false)} />}
-                        <ResizablePanelGroup className="min-h-0 flex-1" inert={covered}>
-                            {/* a largura escolhida vale em pixels: maximizar a janela não a estica */}
-                            <ResizablePanel
-                                className="flex"
-                                defaultSize={sidebarWidth}
-                                minSize={sidebarMin}
-                                maxSize={360}
-                                collapsible
-                                collapsedSize={sidebarCompact}
-                                groupResizeBehavior="preserve-pixel-size"
-                                onResize={({ inPixels }) => {
-                                    setCompact(inPixels < sidebarMin)
-                                    savePref(sidebarKey, String(Math.round(inPixels)))
-                                }}
-                            >
-                                <Sidebar
-                                    compact={compact}
-                                    // em janela estreita o painel cobre a tela: navegar precisa mostrá-la de volta
-                                    onNavigate={() => window.innerWidth < 1100 && setPanel("")}
-                                />
-                            </ResizablePanel>
-                            <ResizableHandle
-                                aria-label="Largura da barra lateral"
-                                className="hover:bg-border data-[separator=active]:bg-ring mx-[calc(var(--gap,0.5rem)/4)] w-[max(1px,calc(var(--gap,0.5rem)/2))] rounded-full bg-transparent transition-colors"
-                            />
-                            {/* a letra entra deslizando de fora: sem isto o painel ganha barra horizontal */}
-                            <ResizablePanel className="flex gap-(--gap,0.5rem)" style={{ overflow: "hidden" }}>
-                                {/* em janela estreita a letra ocupa o lugar da lista */}
-                                <main
-                                    className={cn("panel flex min-w-0 flex-1 flex-col", panel && "max-[1099px]:hidden")}
+            <DragProvider>
+                <div className="flex h-screen flex-col overflow-hidden">
+                    <TitleBar />
+                    <Splash loading={loading} />
+                    <div className="flex min-h-0 flex-1 flex-col gap-(--gap,0.5rem) px-(--gap,0.5rem) pb-(--gap,0.5rem)">
+                        <div className="relative flex min-h-0 flex-1">
+                            {covered && <NowPlaying onClose={() => setExpanded(false)} />}
+                            <ResizablePanelGroup className="min-h-0 flex-1" inert={covered}>
+                                {/* a largura escolhida vale em pixels: maximizar a janela não a estica */}
+                                <ResizablePanel
+                                    className="flex"
+                                    defaultSize={sidebarWidth}
+                                    minSize={sidebarMin}
+                                    maxSize={360}
+                                    collapsible
+                                    collapsedSize={sidebarCompact}
+                                    groupResizeBehavior="preserve-pixel-size"
+                                    onResize={({ inPixels }) => {
+                                        setCompact(inPixels < sidebarMin)
+                                        savePref(sidebarKey, String(Math.round(inPixels)))
+                                    }}
                                 >
-                                    {offline ? (
-                                        <div className="text-muted-foreground flex items-center justify-between border-b px-6 py-2 text-xs">
-                                            {"Servidor de música fora do ar.\nTocando só o que está baixado."}
-                                            <Button variant="outline" size="sm" onClick={retry}>
-                                                Reconectar
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <ImportBox />
-                                    )}
-                                    {loading ? (
-                                        <Spinner className="m-auto" />
-                                    ) : error ? (
-                                        <div className="m-auto flex flex-col items-center">
-                                            <EmptyRecord title="Sem conexão com a biblioteca" hint={error} />
-                                            <Button variant="outline" onClick={retry}>
-                                                Tentar de novo
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <Outlet />
-                                    )}
-                                </main>
-                                {/* só entra animado: na saída a lista já precisa do espaço todo */}
-                                {panel === "lyrics" && !covered && <LyricsPanel />}
-                            </ResizablePanel>
-                        </ResizablePanelGroup>
+                                    <Sidebar
+                                        compact={compact}
+                                        // em janela estreita o painel cobre a tela: navegar precisa mostrá-la de volta
+                                        onNavigate={() => window.innerWidth < 1100 && setPanel("")}
+                                    />
+                                </ResizablePanel>
+                                <ResizableHandle
+                                    aria-label="Largura da barra lateral"
+                                    className="hover:bg-border data-[separator=active]:bg-ring mx-[calc(var(--gap,0.5rem)/4)] w-[max(1px,calc(var(--gap,0.5rem)/2))] rounded-full bg-transparent transition-colors"
+                                />
+                                {/* a letra entra deslizando de fora: sem isto o painel ganha barra horizontal */}
+                                <ResizablePanel className="flex gap-(--gap,0.5rem)" style={{ overflow: "hidden" }}>
+                                    {/* em janela estreita a letra ocupa o lugar da lista */}
+                                    <main
+                                        className={cn(
+                                            "panel flex min-w-0 flex-1 flex-col",
+                                            panel && "max-[1099px]:hidden",
+                                        )}
+                                    >
+                                        {offline ? (
+                                            <div className="text-muted-foreground flex items-center justify-between border-b px-6 py-2 text-xs">
+                                                {"Servidor de música fora do ar.\nTocando só o que está baixado."}
+                                                <Button variant="outline" size="sm" onClick={retry}>
+                                                    Reconectar
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <ImportBox />
+                                        )}
+                                        {loading ? (
+                                            <Spinner className="m-auto" />
+                                        ) : error ? (
+                                            <div className="m-auto flex flex-col items-center">
+                                                <EmptyRecord title="Sem conexão com a biblioteca" hint={error} />
+                                                <Button variant="outline" onClick={retry}>
+                                                    Tentar de novo
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <Outlet />
+                                        )}
+                                    </main>
+                                    {/* só entra animado: na saída a lista já precisa do espaço todo */}
+                                    {panel === "lyrics" && !covered && <LyricsPanel />}
+                                </ResizablePanel>
+                            </ResizablePanelGroup>
+                        </div>
+                        {/* a tela grande tem os próprios controles */}
+                        {!covered && (
+                            <PlayerBar
+                                panel={queueOpen ? "queue" : panel}
+                                onTogglePanel={togglePanel}
+                                onExpand={() => setExpanded(true)}
+                            />
+                        )}
                     </div>
-                    {/* a tela grande tem os próprios controles */}
-                    {!covered && (
-                        <PlayerBar
-                            panel={queueOpen ? "queue" : panel}
-                            onTogglePanel={togglePanel}
-                            onExpand={() => setExpanded(true)}
-                        />
-                    )}
+                    <QueueSheet open={queueOpen} onClose={() => setQueueOpen(false)} />
+                    <Toaster
+                        theme={mode}
+                        position="bottom-center"
+                        offset={{ bottom: 114 }}
+                        toastOptions={toastOptions}
+                    />
                 </div>
-                <QueueSheet open={queueOpen} onClose={() => setQueueOpen(false)} />
-                <Toaster theme={mode} position="bottom-center" offset={{ bottom: 114 }} toastOptions={toastOptions} />
-            </div>
+            </DragProvider>
         </DialogsProvider>
     )
 }

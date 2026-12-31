@@ -17,3 +17,7 @@ build/windows/installer/tmp/
 graphify-out/
 *.log
 *.exe
+
+# lixo do sistema
+.DS_Store
+Thumbs.db

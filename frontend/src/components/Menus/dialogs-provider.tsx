@@ -4,11 +4,13 @@ import { type ReactNode, useState } from "react"
 import { TrackEditDialog } from "@/components/Library/track-edit-dialog"
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog"
 import { useLibrary } from "@/hooks/library/use-library"
+import { useCache } from "@/hooks/offline/use-cache"
 import { type DialogRequest, DialogsContext } from "./dialogs-context"
 import { PlaylistDialog } from "./playlist-dialog"
 
 export function DialogsProvider({ children }: { children: ReactNode }) {
     const { deleteTracks, deletePlaylist } = useLibrary()
+    const { setOffline } = useCache()
     const navigate = useNavigate()
     const path = useRouterState({ select: (s) => s.location.pathname })
     // o pedido fica guardado ao fechar, para o diálogo não esvaziar durante a animação
@@ -41,6 +43,14 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
                 title={one ? "Apagar música?" : `Apagar ${tracks.length} músicas?`}
                 description={`${one ? `"${one.title}" sai` : "Elas saem"} da biblioteca e das playlists.\nNão dá para desfazer.`}
                 onConfirm={() => deleteTracks(tracks.map((t) => t.id))}
+            />
+            <ConfirmDeleteDialog
+                open={kind === "removeDownload"}
+                onOpenChange={setOpen}
+                title="Remover download?"
+                description={`As músicas de "${playlist?.name}" deixam de tocar sem conexão.\nElas continuam na biblioteca.`}
+                action="Remover"
+                onConfirm={() => playlist && setOffline(playlist.id, false)}
             />
             <ConfirmDeleteDialog
                 open={kind === "deletePlaylist"}

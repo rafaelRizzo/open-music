@@ -38,13 +38,13 @@ export function SelectionBar({ tracks, playlist, onSelectAll, onClear }: Selecti
             </Tip>
             <AddToPlaylistButton tracks={tracks} />
             {playlist && (
-                <Tip label="Remover da playlist">
+                <Tip label="Remover da playlist (Delete)">
                     <Button variant="ghost" size="icon-sm" aria-label="Remover da playlist" onClick={actions.remove}>
                         <ListMinus />
                     </Button>
                 </Tip>
             )}
-            <Tip label="Apagar (Delete)">
+            <Tip label={playlist ? "Apagar da biblioteca (Shift+Delete)" : "Apagar (Delete)"}>
                 <Button
                     variant="ghost"
                     size="icon-sm"

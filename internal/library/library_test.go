@@ -21,6 +21,9 @@ func TestLibraryRules(t *testing.T) {
 		t.Fatal(l.Playlists[0].TrackIDs)
 	}
 	copy := l.Clone()
+	if err := copy.DeleteTrack("b", "nada"); err == nil {
+		t.Fatal("lote com id desconhecido não pode apagar nada")
+	}
 	if err := copy.DeleteTrack("b"); err != nil {
 		t.Fatal(err)
 	}

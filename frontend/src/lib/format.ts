@@ -10,6 +10,9 @@ export const errorMessage = (err: unknown) => {
     return message.charAt(0).toUpperCase() + message.slice(1)
 }
 
+// para buscar: "cancao" acha "Canção"
+export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase()
+
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 export const formatBytes = (bytes: number) => {

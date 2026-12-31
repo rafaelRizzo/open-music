@@ -19,8 +19,12 @@ const scroller = "no-scrollbar min-h-0 flex-1 overflow-y-auto px-6"
 // quanto mais longe da linha atual, mais apagada
 const opacities = [1, 0.5, 0.32, 0.2]
 
-function SyncedLyrics({ lines, trackId, large }: { lines: LyricLine[]; trackId: string; large?: boolean }) {
+type SyncedProps = { lines: LyricLine[]; trackId: string; large?: boolean; estimated: boolean }
+
+function SyncedLyrics({ lines, trackId, large, estimated }: SyncedProps) {
     const { seek } = usePlayer()
+    // quem rolou à mão está lendo: a letra espera antes de voltar à linha atual
+    const scrolledAt = useRef(0)
     // positivo adianta a letra: covers e clipes cantam em outro tempo que o original
     const [offset, setOffset] = useLyricsOffset(trackId)
     const [marking, setMarking] = useState(false)
@@ -33,7 +37,7 @@ function SyncedLyrics({ lines, trackId, large }: { lines: LyricLine[]; trackId: 
         const box = boxRef.current
         // o motion não reaplica um ref que muda de elemento: a linha atual vem do DOM
         const line = box?.querySelector<HTMLElement>("[aria-current]")
-        if (!box || !line || active < 0) return
+        if (!box || !line || active < 0 || Date.now() - scrolledAt.current < 4000) return
         const offset = line.getBoundingClientRect().top - box.getBoundingClientRect().top
         const top = box.scrollTop + offset - (box.clientHeight - line.offsetHeight) / 2
         const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -42,8 +46,18 @@ function SyncedLyrics({ lines, trackId, large }: { lines: LyricLine[]; trackId: 
 
     return (
         <div className="group/lyrics relative flex min-h-0 flex-1 flex-col">
+            {estimated && (
+                <p className="text-muted-foreground px-6 text-center text-[0.625rem]">
+                    Tempo aproximado: essa letra não tem marcação.
+                </p>
+            )}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: só observa a rolagem; quem age são os botões das linhas */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter num botão da linha também dispara este clique */}
             <div
                 ref={boxRef}
+                onWheel={() => (scrolledAt.current = Date.now())}
+                // clicar numa linha é querer acompanhar de novo
+                onClick={() => (scrolledAt.current = 0)}
                 className={cn(
                     scroller,
                     fade,
@@ -156,20 +170,30 @@ export function useLyrics() {
         staleTime: Number.POSITIVE_INFINITY,
     })
     // sem marcação de tempo, estima: a letra anda igual, e o ajuste continua valendo
-    const lines = useMemo(() => {
+    const { lines, estimated } = useMemo(() => {
         const synced = parseLrc(data?.syncedLyrics ?? "")
-        return synced.length ? synced : estimateLines(data?.plainLyrics ?? "", current?.duration ?? 0)
+        if (synced.length) return { lines: synced, estimated: false }
+        return { lines: estimateLines(data?.plainLyrics ?? "", current?.duration ?? 0), estimated: true }
     }, [data, current?.duration])
 
-    return { current, isFetching, error, lines }
+    return { current, isFetching, error, lines, estimated }
 }
 
 export function LyricsBody({ large }: { large?: boolean }) {
-    const { current, isFetching, error, lines } = useLyrics()
+    const { current, isFetching, error, lines, estimated } = useLyrics()
 
     if (isFetching) return <Spinner className="m-auto" />
     if (error) return <EmptyRecord title="Não deu para buscar a letra" hint={errorMessage(error)} />
-    if (lines.length) return <SyncedLyrics key={current?.id} trackId={current?.id ?? ""} lines={lines} large={large} />
+    if (lines.length)
+        return (
+            <SyncedLyrics
+                key={current?.id}
+                trackId={current?.id ?? ""}
+                lines={lines}
+                large={large}
+                estimated={estimated}
+            />
+        )
     return (
         <EmptyRecord
             title={current ? "Letra não encontrada" : "Nada tocando"}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Disc } from "@/components/shared/glyphs"
 
 // tempo mínimo para a animação não virar um piscar
-const MIN_MS = 1100
+const MIN_MS = 500
 
 export function Splash({ loading }: { loading: boolean }) {
     const [elapsed, setElapsed] = useState(false)

@@ -11,17 +11,25 @@ export type TrackListProps = {
     playlist?: Playlist
 }
 
+// a linha é memorizada: nada aqui pode mudar de identidade a cada render
 export type TrackRowProps = {
     track: Track
     position: number
-    ids: string[]
     cached: boolean
     playlist?: Playlist
+    active: boolean
+    playing: boolean
     selected: boolean
     // todas as marcadas: vazio = modo normal
     group: Track[]
-    onSelect: (range: boolean) => void
+    // lista na ordem da playlist, sem filtro: dá para mover
+    ordered: boolean
+    onPlay: (id: string) => void
+    onSelect: (id: string, range: boolean) => void
 }
+
+// o que viaja no arraste; playlistId só quando dá para reordenar
+export type DragData = { tracks: Track[]; playlistId?: string }
 
 export type SelectionBarProps = {
     tracks: Track[]

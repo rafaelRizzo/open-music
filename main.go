@@ -112,8 +112,26 @@ func main() {
 					log.Print(err)
 				}
 			}
-			if isMac || quitting.Load() || local.Prefs()["close-to-tray"] != "true" {
-				return false // não impede o fechamento
+			if isMac || quitting.Load() || local.Prefs()["close-to-tray"] == "false" {
+				if !app.Busy(api) {
+					return false // não impede o fechamento
+				}
+				no := "No" // o Windows usa os botões dele e responde Yes ou No
+				if isMac {
+					no = "Continuar"
+				}
+				answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+					Type:          runtime.QuestionDialog,
+					Title:         "Sair agora?",
+					Message:       "Há uma importação ou exportação em andamento.\nSair cancela o que falta.",
+					Buttons:       []string{"Sair", "Continuar"},
+					DefaultButton: no,
+				})
+				if err != nil || answer == "Yes" || answer == "Sair" {
+					return false
+				}
+				quitting.Store(false)
+				return true
 			}
 			tray.Show(icon, open, quit)
 			runtime.WindowHide(ctx)

@@ -1,5 +1,9 @@
 import { expect, test } from "vitest"
-import { formatAdded } from "./format"
+import { fold, formatAdded } from "./format"
+
+test("busca ignora acento e caixa", () => {
+    expect(fold("Canção do Álbum")).toBe("cancao do album")
+})
 
 test("data de adição: relativa até quatro semanas", () => {
     const now = new Date(2026, 11, 25, 12).getTime()

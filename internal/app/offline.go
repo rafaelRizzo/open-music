@@ -78,11 +78,14 @@ func (a *App) AudioURL(id string) (string, error) {
 		return local.URL(a.ctx, storage.AudioKey(t.ID, t.Ext()))
 	}
 	a.cache.Touch(t.ID)
+	_, had := a.cache.Local(t.ID + ".head")
 	go func() {
 		// falha aqui não atrapalha: a faixa toca do S3
 		if a.cacheHead(a.ctx, store, t) == nil {
 			a.cache.Evict(a.cache.Limit(), cache.MaxAge, time.Now())
-			a.cacheChanged()
+			if !had {
+				a.cacheChanged()
+			}
 		}
 	}()
 	return a.cache.StreamURL(name), nil
@@ -95,15 +98,18 @@ func (a *App) wanted() ([]library.Track, storage.Store, error) {
 	if err := a.ensure(); err != nil {
 		return nil, nil, err
 	}
+	a.pinsMu.Lock()
+	defer a.pinsMu.Unlock()
 	pins := a.cache.Pins()
 	kept, seen, tracks := []string{}, map[string]bool{}, []library.Track{}
+	byID := a.lib.Index()
 	for _, p := range a.lib.Playlists {
 		if !slices.Contains(pins, p.ID) {
 			continue
 		}
 		kept = append(kept, p.ID)
 		for _, id := range p.TrackIDs {
-			if t := a.lib.Find(id); t != nil && !seen[id] {
+			if t := byID[id]; t != nil && !seen[id] {
 				seen[id] = true
 				tracks = append(tracks, *t)
 			}
@@ -126,6 +132,11 @@ func (a *App) syncOffline() {
 	}
 	a.syncMu.Lock()
 	defer a.syncMu.Unlock()
+	ctx, cancel := context.WithCancel(a.ctx)
+	defer cancel()
+	a.statusMu.Lock()
+	a.syncCancel = cancel
+	a.statusMu.Unlock()
 	tracks, store, err := a.wanted()
 	if err != nil {
 		a.setSync(0, 0, err.Error())
@@ -142,9 +153,18 @@ func (a *App) syncOffline() {
 		}
 	}
 	var failed error
+	var shown time.Time
 	for i, t := range tracks {
-		a.setSync(i, len(tracks), "")
-		if err := a.cacheFull(a.ctx, store, t); err != nil {
+		// o que já está no disco passa depressa: sem isto seria um evento por faixa
+		if time.Since(shown) > 500*time.Millisecond {
+			a.setSync(i, len(tracks), "")
+			shown = time.Now()
+		}
+		err := a.cacheFull(ctx, store, t)
+		if ctx.Err() != nil {
+			return // os pins mudaram: o próximo sync refaz
+		}
+		if err != nil {
 			failed = err
 		}
 	}
@@ -157,16 +177,22 @@ func (a *App) syncOffline() {
 }
 
 func (a *App) SetOffline(playlistID string, on bool) error {
-	a.syncMu.Lock()
+	a.pinsMu.Lock()
 	pins := slices.DeleteFunc(a.cache.Pins(), func(id string) bool { return id == playlistID })
 	if on {
 		pins = append(pins, playlistID)
 	}
 	err := a.cache.SavePins(pins)
-	a.syncMu.Unlock()
+	a.pinsMu.Unlock()
 	if err != nil {
 		return err
 	}
+	// interrompe o download em andamento, que pode ser o que o usuário está removendo
+	a.statusMu.Lock()
+	if a.syncCancel != nil {
+		a.syncCancel()
+	}
+	a.statusMu.Unlock()
 	go a.syncOffline()
 	return nil
 }

@@ -14,13 +14,16 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { useLibrary } from "@/hooks/library/use-library"
+import { useRemoveFromPlaylist } from "@/hooks/library/use-remove-from-playlist"
 import { usePlayer } from "@/hooks/player/use-player"
 import { useDialogs } from "./dialogs-context"
 import { PlaylistPickItems } from "./playlist-pick-items"
 import type { TrackMenuItemsProps } from "./types"
 
-export function TrackMenuItems({ menu, track, playlist }: TrackMenuItemsProps) {
+export function TrackMenuItems({ menu, track, playlist, onPlay, ordered = true }: TrackMenuItemsProps) {
     const { tracks, setPlaylistTracks, toggleFavorite, chooseTrackCover } = useLibrary()
+    const removeFrom = useRemoveFromPlaylist()
+    const playDefault = () => player.play(track.id, playlist?.trackIds ?? tracks.map((t) => t.id))
     const player = usePlayer()
     const open = useDialogs()
     const index = playlist?.trackIds.indexOf(track.id) ?? -1
@@ -35,7 +38,7 @@ export function TrackMenuItems({ menu, track, playlist }: TrackMenuItemsProps) {
 
     return (
         <>
-            <Item onClick={() => player.play(track.id, playlist?.trackIds ?? tracks.map((t) => t.id))}>
+            <Item onClick={onPlay ?? playDefault}>
                 <Play /> Tocar
             </Item>
             <Item onClick={() => player.playNext(track.id)}>
@@ -43,8 +46,8 @@ export function TrackMenuItems({ menu, track, playlist }: TrackMenuItemsProps) {
             </Item>
             <Item
                 onClick={() => {
-                    player.addToQueue(track.id)
-                    toast.success("Adicionada à fila")
+                    if (player.addToQueue(track.id)) toast.success("Adicionada à fila")
+                    else toast("Essa música já está tocando")
                 }}
             >
                 <ListEnd /> Adicionar à fila
@@ -63,20 +66,21 @@ export function TrackMenuItems({ menu, track, playlist }: TrackMenuItemsProps) {
             {playlist && (
                 <>
                     <Separator />
-                    <Item disabled={index <= 0} onClick={() => move(-1)}>
-                        <ArrowUp /> Mover para cima
-                    </Item>
-                    <Item disabled={index >= playlist.trackIds.length - 1} onClick={() => move(1)}>
-                        <ArrowDown /> Mover para baixo
-                    </Item>
-                    <Item
-                        onClick={() =>
-                            setPlaylistTracks(
-                                playlist.id,
-                                playlist.trackIds.filter((id) => id !== track.id),
-                            )
-                        }
-                    >
+                    {ordered ? (
+                        <>
+                            <Item disabled={index <= 0} onClick={() => move(-1)}>
+                                <ArrowUp /> Mover para cima
+                            </Item>
+                            <Item disabled={index >= playlist.trackIds.length - 1} onClick={() => move(1)}>
+                                <ArrowDown /> Mover para baixo
+                            </Item>
+                        </>
+                    ) : (
+                        <Item disabled>
+                            <ArrowUp /> Mover: volte à ordem original
+                        </Item>
+                    )}
+                    <Item onClick={() => removeFrom(playlist, [track.id])}>
                         <ListMinus /> Remover da playlist
                     </Item>
                 </>

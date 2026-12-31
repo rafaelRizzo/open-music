@@ -1,4 +1,5 @@
 // Barra do player: disco, controles, progresso, velocidade, volume, letra e fila.
+import { Link } from "@tanstack/react-router"
 import { ListMusic, MicVocal } from "lucide-react"
 import { useState } from "react"
 import { contextParts } from "@/components/Menus/menu-parts"
@@ -79,7 +80,17 @@ export function PlayerBar({ panel, onTogglePanel, onExpand }: PlayerBarProps) {
                         <p data-title={current ? true : undefined} className="truncate text-sm font-medium">
                             {current?.title ?? "Nada tocando"}
                         </p>
-                        <p className="text-muted-foreground truncate text-xs">{current?.artist}</p>
+                        <p className="text-muted-foreground truncate text-xs">
+                            {current?.artist && (
+                                <Link
+                                    to="/artists/$name"
+                                    params={{ name: current.artist }}
+                                    className="hover:text-foreground hover:underline"
+                                >
+                                    {current.artist}
+                                </Link>
+                            )}
+                        </p>
                     </div>
                     <FavoriteButton />
                 </ContextMenuTrigger>

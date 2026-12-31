@@ -126,18 +126,17 @@ func (a *App) addTrack(ctx context.Context, infoPath, base, ext string, sent fun
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return false, err
 	}
-	lib, err := a.Library()
-	if err != nil {
-		return false, err
-	}
-	// já importada: mantém as edições do usuário
-	if lib.HasSource(v.WebpageURL) {
-		return false, nil
-	}
-	id := uuid.NewString()
+	// sem montar a biblioteca da tela: roda uma vez por faixa
 	a.mu.Lock()
+	err = a.load()
+	known := err == nil && a.lib.HasSource(v.WebpageURL)
 	store := a.store
 	a.mu.Unlock()
+	// já importada: mantém as edições do usuário
+	if err != nil || known {
+		return false, err
+	}
+	id := uuid.NewString()
 
 	if err := store.Upload(ctx, storage.AudioKey(id, ext), base+"."+ext, library.AudioTypes[ext], sent); err != nil {
 		return false, fmt.Errorf("upload: %w", err)
@@ -157,7 +156,7 @@ func (a *App) addTrack(ctx context.Context, infoPath, base, ext string, sent fun
 	if format == "m4a" {
 		format = ""
 	}
-	_, err = a.mutate(func(l *library.Library) error {
+	err = a.commit(func(l *library.Library) error {
 		l.Tracks = append(l.Tracks, library.Track{
 			ID: id, Title: title, Artist: artist, Album: album, Duration: v.Duration,
 			Format: format, HasCover: hasCover, SourceURL: v.WebpageURL, AddedAt: time.Now().Unix(),

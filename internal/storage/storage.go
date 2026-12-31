@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/minio/minio-go/v7"
@@ -53,6 +54,13 @@ type Store interface {
 type s3Store struct {
 	client *minio.Client
 	bucket string
+	signed sync.Map // chave -> signedURL
+}
+
+// assinar de novo muda o endereço, e a tela baixaria todas as capas a cada mudança
+type signedURL struct {
+	url string
+	at  time.Time
 }
 
 func configPath() (string, error) {
@@ -98,7 +106,7 @@ func New() (Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &s3Store{client, cfg.Bucket}, nil
+	return &s3Store{client: client, bucket: cfg.Bucket}, nil
 }
 
 // LoadLibrary devolve vazia só quando o objeto não existe; qualquer outra falha é erro,
@@ -150,6 +158,7 @@ func (s *s3Store) Upload(ctx context.Context, key, path, contentType string, sen
 		opts.Progress = counter(sent)
 	}
 	_, err := s.client.FPutObject(ctx, s.bucket, key, path, opts)
+	s.signed.Delete(key)
 	return err
 }
 
@@ -196,16 +205,21 @@ func (s *s3Store) Open(ctx context.Context, key string) (io.ReadSeekCloser, erro
 
 // URL pré-assinada: o player lê direto do S3, com Range.
 func (s *s3Store) URL(ctx context.Context, key string) (string, error) {
+	if v, ok := s.signed.Load(key); ok && time.Since(v.(signedURL).at) < urlTTL/2 {
+		return v.(signedURL).url, nil
+	}
 	u, err := s.client.PresignedGetObject(ctx, s.bucket, key, urlTTL, nil)
 	if err != nil {
 		return "", err
 	}
+	s.signed.Store(key, signedURL{u.String(), time.Now()})
 	return u.String(), nil
 }
 
 func (s *s3Store) Delete(ctx context.Context, keys ...string) error {
 	var errs []error
 	for _, k := range keys {
+		s.signed.Delete(k)
 		errs = append(errs, s.client.RemoveObject(ctx, s.bucket, k, minio.RemoveObjectOptions{}))
 	}
 	return errors.Join(errs...)

@@ -4,7 +4,6 @@ package library
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -58,14 +57,13 @@ var (
 
 // clone nunca devolve listas nil: o frontend recebe sempre arrays.
 func (l *Library) Clone() *Library {
-	out := &Library{}
-	raw, _ := json.Marshal(l) // só tipos simples: não falha
-	_ = json.Unmarshal(raw, out)
-	if out.Tracks == nil {
-		out.Tracks = []Track{}
+	out := &Library{
+		Tracks:    append([]Track{}, l.Tracks...),
+		Playlists: append([]Playlist{}, l.Playlists...),
+		Offline:   l.Offline,
 	}
-	if out.Playlists == nil {
-		out.Playlists = []Playlist{}
+	for i := range out.Playlists {
+		out.Playlists[i].TrackIDs = append([]string{}, out.Playlists[i].TrackIDs...)
 	}
 	return out
 }
@@ -79,6 +77,15 @@ func (l *Library) Find(id string) *Track {
 	return nil
 }
 
+// Index acha várias faixas sem varrer a lista a cada uma. Vale até a próxima inclusão ou remoção.
+func (l *Library) Index() map[string]*Track {
+	byID := make(map[string]*Track, len(l.Tracks))
+	for i := range l.Tracks {
+		byID[l.Tracks[i].ID] = &l.Tracks[i]
+	}
+	return byID
+}
+
 func (l *Library) ToggleFavorite(id string) error {
 	t := l.Find(id)
 	if t == nil {
@@ -90,8 +97,9 @@ func (l *Library) ToggleFavorite(id string) error {
 
 // SetFavorite marca ou desmarca várias faixas de uma vez.
 func (l *Library) SetFavorite(ids []string, on bool) error {
+	byID := l.Index()
 	for _, id := range ids {
-		t := l.Find(id)
+		t := byID[id]
 		if t == nil {
 			return ErrNoTrack
 		}
@@ -122,13 +130,18 @@ func (l *Library) UpdateTrack(id, title, artist, album string) error {
 	return nil
 }
 
-func (l *Library) DeleteTrack(id string) error {
-	if l.Find(id) == nil {
-		return ErrNoTrack
+// DeleteTrack apaga uma ou várias faixas numa só passada.
+func (l *Library) DeleteTrack(ids ...string) error {
+	byID, gone := l.Index(), make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if byID[id] == nil {
+			return ErrNoTrack
+		}
+		gone[id] = true
 	}
-	l.Tracks = slices.DeleteFunc(l.Tracks, func(t Track) bool { return t.ID == id })
+	l.Tracks = slices.DeleteFunc(l.Tracks, func(t Track) bool { return gone[t.ID] })
 	for i := range l.Playlists {
-		l.Playlists[i].TrackIDs = slices.DeleteFunc(l.Playlists[i].TrackIDs, func(x string) bool { return x == id })
+		l.Playlists[i].TrackIDs = slices.DeleteFunc(l.Playlists[i].TrackIDs, func(x string) bool { return gone[x] })
 	}
 	return nil
 }
@@ -185,9 +198,10 @@ func (l *Library) SetPlaylistTracks(id string, ids []string) error {
 	if i < 0 {
 		return ErrNoPlaylist
 	}
-	clean := []string{}
+	clean, byID, seen := []string{}, l.Index(), map[string]bool{}
 	for _, t := range ids {
-		if l.Find(t) != nil && !slices.Contains(clean, t) {
+		if byID[t] != nil && !seen[t] {
+			seen[t] = true
 			clean = append(clean, t)
 		}
 	}

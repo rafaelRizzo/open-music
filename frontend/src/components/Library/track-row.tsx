@@ -1,6 +1,8 @@
 // Linha de faixa: tocar, favoritar, menu de três pontos e de botão direito.
+import { Link } from "@tanstack/react-router"
 import { CircleArrowDown, Heart, MoreHorizontal, Play } from "lucide-react"
 import { motion } from "motion/react"
+import { memo } from "react"
 import { AddToPlaylistButton } from "@/components/Menus/add-to-playlist-button"
 import { contextParts, dropdownParts } from "@/components/Menus/menu-parts"
 import { SelectionMenuItems } from "@/components/Menus/selection-menu-items"
@@ -11,43 +13,57 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useLibrary } from "@/hooks/library/use-library"
-import { usePlayer } from "@/hooks/player/use-player"
+import { useToggleFavorite } from "@/hooks/library/use-library"
+import { useTrackDrag } from "@/hooks/library/use-track-drag"
 import { formatAdded, formatTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectOnClick } from "./select-handlers"
 import type { TrackRowProps } from "./types"
 
-export function TrackRow(props: TrackRowProps) {
-    const { track, position, ids, cached, playlist, selected, group, onSelect } = props
+export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
+    const { track, position, cached, playlist, active, playing, selected, group, ordered } = props
+    const { onPlay, onSelect } = props
+    const drag = useTrackDrag(props)
     const selecting = group.length > 0
     // botão direito ou três pontos numa marcada age em todas
     const bulk = selected && group.length > 1
-    const { toggleFavorite } = useLibrary()
-    const player = usePlayer()
-    const active = player.current?.id === track.id
-    const play = () => player.play(track.id, ids)
+    const toggleFavorite = useToggleFavorite()
+    const play = () => onPlay(track.id)
+    const select = (range: boolean) => onSelect(track.id, range)
+    const items = (menu: typeof contextParts) =>
+        bulk ? (
+            <SelectionMenuItems menu={menu} tracks={group} playlist={playlist} />
+        ) : (
+            <TrackMenuItems menu={menu} track={track} playlist={playlist} onPlay={play} ordered={ordered} />
+        )
 
     return (
         <ContextMenu>
             <ContextMenuTrigger
                 render={
                     <motion.li
+                        data-id={track.id}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(position, 12) * 0.02 }}
-                        onClickCapture={selectOnClick(selecting, onSelect)}
+                        ref={drag.ref}
+                        style={drag.style}
+                        {...drag.listeners}
+                        onClickCapture={selectOnClick(selecting, select)}
                         onDoubleClick={(e) => {
-                            // coração, capa e menus têm clique próprio (o menu é portal: fica fora do li)
+                            // coração, capa, links e menus têm clique próprio (o menu é portal: fica fora do li)
                             const target = e.target as HTMLElement
                             if (selecting || e.ctrlKey || e.metaKey || e.shiftKey || !e.currentTarget.contains(target))
                                 return
-                            if (!target.closest("[data-action], button:not([data-title])")) play()
+                            if (!target.closest("a, [data-action], button:not([data-title])")) play()
                         }}
                         className={cn(
                             "group hover:bg-muted/60 has-focus-visible:bg-muted/60 data-popup-open:bg-muted flex items-center gap-3 rounded-md px-3 py-1.5",
+                            // fora da tela não é desenhado: lista longa continua leve
+                            "[contain-intrinsic-size:auto_52px] [content-visibility:auto]",
                             active && "bg-primary/10 hover:bg-primary/15",
                             selected && "bg-muted hover:bg-muted",
+                            drag.isDragging && "opacity-40",
                         )}
                     />
                 }
@@ -55,7 +71,7 @@ export function TrackRow(props: TrackRowProps) {
                 <span className="text-muted-foreground relative mr-2 flex w-6 justify-end text-xs tabular-nums">
                     <span className={cn("group-hover:invisible", active && "text-primary", selecting && "invisible")}>
                         {/* pausada, as barras viram três pontos: volta o número, em destaque */}
-                        {active && player.playing ? (
+                        {playing ? (
                             <Equalizer playing />
                         ) : (
                             <span className={cn(active && "font-semibold")}>{position + 1}</span>
@@ -71,7 +87,7 @@ export function TrackRow(props: TrackRowProps) {
                         <Checkbox
                             checked={selected}
                             aria-label={`Selecionar ${track.title}`}
-                            onClick={(e) => onSelect(e.shiftKey)}
+                            onClick={(e) => select(e.shiftKey)}
                         />
                     </span>
                 </span>
@@ -87,26 +103,44 @@ export function TrackRow(props: TrackRowProps) {
                         <Play className="size-4 fill-current drop-shadow-md" />
                     </span>
                 </button>
-                {/* mouse: duplo clique na linha; teclado: Enter aqui (detail 0) */}
-                <button
-                    type="button"
-                    data-track
-                    data-title
-                    onClick={(e) => e.detail === 0 && play()}
-                    className="min-w-0 flex-[4] rounded-sm text-left outline-none"
-                >
-                    <span className="min-w-0">
+                <div className="min-w-0 flex-[4]">
+                    {/* mouse: duplo clique na linha; teclado: Enter aqui (detail 0) */}
+                    <button
+                        type="button"
+                        data-track
+                        data-title
+                        onClick={(e) => e.detail === 0 && play()}
+                        className="block w-full rounded-sm text-left outline-none"
+                    >
                         <span
                             data-title
                             className={cn("block truncate text-sm", active && "text-primary font-semibold")}
                         >
                             {track.title}
                         </span>
-                        <span className="text-muted-foreground block truncate text-xs">{track.artist}</span>
-                    </span>
-                </button>
+                    </button>
+                    {track.artist && (
+                        <Link
+                            to="/artists/$name"
+                            params={{ name: track.artist }}
+                            draggable={false}
+                            className="text-muted-foreground hover:text-foreground block w-fit max-w-full truncate text-xs hover:underline"
+                        >
+                            {track.artist}
+                        </Link>
+                    )}
+                </div>
                 <span className="text-muted-foreground hidden min-w-0 flex-[2] truncate text-xs @3xl:block">
-                    {track.album}
+                    {track.album && (
+                        <Link
+                            to="/albums/$name"
+                            params={{ name: track.album }}
+                            draggable={false}
+                            className="hover:text-foreground hover:underline"
+                        >
+                            {track.album}
+                        </Link>
+                    )}
                 </span>
                 <span className="text-muted-foreground hidden w-32 text-xs tabular-nums @xl:block @3xl:w-auto @3xl:flex-[2]">
                     {formatAdded(track.addedAt)}
@@ -143,21 +177,11 @@ export function TrackRow(props: TrackRowProps) {
                         <MoreHorizontal />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-auto max-w-80 min-w-60">
-                        {bulk ? (
-                            <SelectionMenuItems menu={dropdownParts} tracks={group} playlist={playlist} />
-                        ) : (
-                            <TrackMenuItems menu={dropdownParts} track={track} playlist={playlist} />
-                        )}
+                        {items(dropdownParts)}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </ContextMenuTrigger>
-            <ContextMenuContent className="w-auto max-w-80 min-w-60">
-                {bulk ? (
-                    <SelectionMenuItems menu={contextParts} tracks={group} playlist={playlist} />
-                ) : (
-                    <TrackMenuItems menu={contextParts} track={track} playlist={playlist} />
-                )}
-            </ContextMenuContent>
+            <ContextMenuContent className="w-auto max-w-80 min-w-60">{items(contextParts)}</ContextMenuContent>
         </ContextMenu>
     )
-}
+})

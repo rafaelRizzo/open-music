@@ -25,7 +25,11 @@ export function PlaylistMenuItems({ menu, playlist }: PlaylistMenuItemsProps) {
                 <Shuffle /> Tocar aleatório
             </Item>
             {canDownload && (
-                <Item onClick={() => setOffline(playlist.id, !offline)}>
+                <Item
+                    onClick={() =>
+                        offline ? open({ kind: "removeDownload", playlist }) : setOffline(playlist.id, true)
+                    }
+                >
                     {offline ? <CircleX /> : <CircleArrowDown />}
                     {offline ? "Remover download" : "Baixar para offline"}
                 </Item>

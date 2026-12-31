@@ -16,9 +16,11 @@ type ConfirmDeleteDialogProps = {
     title: string
     description: string
     onConfirm: () => void
+    action?: string
 }
 
-export function ConfirmDeleteDialog({ open, onOpenChange, title, description, onConfirm }: ConfirmDeleteDialogProps) {
+export function ConfirmDeleteDialog(props: ConfirmDeleteDialogProps) {
+    const { open, onOpenChange, title, description, onConfirm, action = "Apagar" } = props
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
@@ -35,7 +37,7 @@ export function ConfirmDeleteDialog({ open, onOpenChange, title, description, on
                             onOpenChange(false)
                         }}
                     >
-                        Apagar
+                        {action}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

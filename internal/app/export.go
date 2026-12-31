@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
+	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -80,13 +81,13 @@ func (a *App) exportJobs(playlistID string) ([]exportJob, storage.Store, error) 
 	if err := a.ensure(); err != nil {
 		return nil, nil, err
 	}
-	jobs, listed := []exportJob{}, map[string]bool{}
+	jobs, listed, byID := []exportJob{}, map[string]bool{}, a.lib.Index()
 	for _, p := range a.lib.Playlists {
 		if playlistID != "" && p.ID != playlistID {
 			continue
 		}
 		for _, id := range p.TrackIDs {
-			if t := a.lib.Find(id); t != nil {
+			if t := byID[id]; t != nil {
 				jobs, listed[id] = append(jobs, exportJob{*t, library.FileName(p.Name)}), true
 			}
 		}
@@ -124,10 +125,27 @@ func (a *App) Export(dir, playlistID string, mp3 bool) (ExportResult, error) {
 	a.statusMu.Lock()
 	a.cancelExport = cancel
 	a.statusMu.Unlock()
+	// sem isto o app se acharia ocupado para sempre depois da primeira cópia
+	defer func() {
+		a.statusMu.Lock()
+		a.cancelExport = nil
+		a.statusMu.Unlock()
+	}()
 
+	// converter pesa na CPU e vale em paralelo; só copiar não, e em série mantém a ordem no pendrive
+	workers := 1
+	if mp3 {
+		workers = min(4, goruntime.NumCPU())
+	}
+	slots := make(chan struct{}, workers)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
 	used, failed := map[string]bool{}, 0
 	var first error
 	for i, job := range jobs {
+		if !acquire(ctx, slots) {
+			break
+		}
 		runtime.EventsEmit(a.ctx, "export:progress", i+1, len(jobs))
 		t := job.track
 		ext := t.Ext()
@@ -146,21 +164,30 @@ func (a *App) Export(dir, playlistID string, mp3 bool) (ExportResult, error) {
 		used[path] = true
 		if _, err := os.Stat(path); err == nil {
 			res.Kept++
+			<-slots
 			continue
 		}
-		err := a.exportOne(ctx, store, t, path)
-		if ctx.Err() != nil {
-			return res, errors.New("exportação cancelada")
-		}
-		if err != nil {
-			log.Printf("exportação: %q: %v", t.Title, err)
-			failed++
-			if first == nil {
-				first = fmt.Errorf("%s: %w", t.Title, err)
+		wg.Go(func() {
+			defer func() { <-slots }()
+			err := a.exportOne(ctx, store, t, path)
+			mu.Lock()
+			defer mu.Unlock()
+			switch {
+			case ctx.Err() != nil:
+			case err != nil:
+				log.Printf("exportação: %q: %v", t.Title, err)
+				failed++
+				if first == nil {
+					first = fmt.Errorf("%s: %w", t.Title, err)
+				}
+			default:
+				res.Saved++
 			}
-			continue
-		}
-		res.Saved++
+		})
+	}
+	wg.Wait()
+	if ctx.Err() != nil {
+		return res, errors.New("exportação cancelada")
 	}
 	if failed > 0 {
 		res.Warning = fmt.Sprintf("Não foram salvas: %d. Primeiro erro: %v", failed, first)

@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider"
 import { usePlayer } from "@/hooks/player/use-player"
 
 export function VolumeControl() {
-    const { volume, changeVolume } = usePlayer()
+    const { volume, changeVolume, toggleMute } = usePlayer()
     const Icon = volume ? Volume2 : VolumeX
 
     return (
@@ -30,7 +30,7 @@ export function VolumeControl() {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={volume ? "Silenciar" : "Ativar som"}
-                    onClick={() => changeVolume(volume ? 0 : 1)}
+                    onClick={toggleMute}
                 >
                     <Icon />
                 </Button>

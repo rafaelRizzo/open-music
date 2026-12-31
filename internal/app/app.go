@@ -29,6 +29,8 @@ type App struct {
 	ctx   context.Context
 	cache *cache.Cache
 
+	writeMu sync.Mutex // uma gravação por vez, sem travar quem só lê
+
 	mu    sync.Mutex // guarda store, lib e stale
 	store storage.Store
 	lib   *library.Library
@@ -37,11 +39,13 @@ type App struct {
 	importMu     sync.Mutex
 	cancelImport context.CancelFunc
 
-	syncMu    sync.Mutex // um sync offline por vez
-	statusMu  sync.Mutex
-	syncDone  int
-	syncTotal int
-	syncError string
+	syncMu     sync.Mutex         // um sync offline por vez
+	pinsMu     sync.Mutex         // guarda offline.json, sem esperar o download
+	syncCancel context.CancelFunc // protegido por statusMu
+	statusMu   sync.Mutex
+	syncDone   int
+	syncTotal  int
+	syncError  string
 
 	exportMu     sync.Mutex
 	cancelExport context.CancelFunc // protegido por statusMu
@@ -91,7 +95,7 @@ func (a *App) load() error {
 	switch {
 	case err == nil:
 		a.lib, a.stale = lib, false
-		a.backup()
+		a.backup(lib)
 	case errors.Is(err, storage.ErrCorrupt):
 		return err
 	case a.lib == nil:
@@ -112,49 +116,73 @@ func (a *App) ensure() error {
 	return a.load()
 }
 
-func (a *App) backup() {
-	if err := a.cache.SaveLibrary(a.lib); err != nil {
+func (a *App) backup(lib *library.Library) {
+	if err := a.cache.SaveLibrary(lib); err != nil {
 		log.Println("cópia local da biblioteca:", err)
 	}
 }
 
-// mutate aplica fn numa cópia e só a adota depois que o S3 confirmar.
+// mutate aplica fn e devolve a biblioteca como a tela a vê.
 func (a *App) mutate(fn func(*library.Library) error) (library.Library, error) {
+	if err := a.commit(fn); err != nil {
+		return library.Library{}, err
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if err := a.load(); err != nil {
-		return library.Library{}, err
-	}
-	if a.stale {
-		return library.Library{}, errors.New("sem conexão com o servidor. Não dá para salvar agora")
-	}
-	next := a.lib.Clone()
-	if err := fn(next); err != nil {
-		return library.Library{}, err
-	}
-	if err := a.store.SaveLibrary(a.ctx, next); err != nil {
-		return library.Library{}, err
-	}
-	a.lib = next
-	a.backup()
 	return a.view(), nil
+}
+
+// commit aplica fn numa cópia e só a adota depois que o S3 confirmar.
+// a.mu fica livre durante a gravação: tocar e listar não esperam a rede. Chamar sem ele.
+func (a *App) commit(fn func(*library.Library) error) error {
+	a.writeMu.Lock()
+	defer a.writeMu.Unlock()
+	a.mu.Lock()
+	err := a.load()
+	lib, store, stale := a.lib, a.store, a.stale
+	a.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if stale {
+		return errors.New("sem conexão com o servidor. Não dá para salvar agora")
+	}
+	// carregada e com conexão, a.lib só é trocada aqui: ler sem a.mu é seguro
+	next := lib.Clone()
+	if err := fn(next); err != nil {
+		return err
+	}
+	if err := store.SaveLibrary(a.ctx, next); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	a.lib = next
+	a.mu.Unlock()
+	a.backup(next)
+	return nil
 }
 
 // view é a biblioteca com as URLs de capa (cache local ou assinada). Chamar com a.mu travado.
 func (a *App) view() library.Library {
 	out := *a.lib.Clone()
 	out.Offline = a.stale
+	// na pasta não há cache de capa: perguntar a ele custaria dois stats por faixa
+	_, local := a.store.(*storage.Local)
 	for i := range out.Tracks {
 		t := &out.Tracks[i]
 		if !t.HasCover {
 			continue
 		}
-		if url, ok := a.cache.URL(t.ID + ".jpg"); ok {
-			t.CoverURL = url
-			if t.Cover != 0 {
-				t.CoverURL = fmt.Sprintf("%s?v=%d", url, t.Cover)
+		if !local {
+			if url, ok := a.cache.URL(t.ID + ".jpg"); ok {
+				t.CoverURL = url
+				if t.Cover != 0 {
+					t.CoverURL = fmt.Sprintf("%s?v=%d", url, t.Cover)
+				}
+				continue
 			}
-		} else if !a.stale {
+		}
+		if !a.stale {
 			t.CoverURL, _ = a.store.URL(a.ctx, storage.CoverKey(t.ID))
 		}
 	}
@@ -204,15 +232,13 @@ func (a *App) DeleteTracks(ids []string) (library.Library, error) {
 	// o nome do objeto depende do formato, que some junto com a faixa
 	exts := map[string]string{}
 	lib, err := a.mutate(func(l *library.Library) error {
+		byID := l.Index()
 		for _, id := range ids {
-			if t := l.Find(id); t != nil {
+			if t := byID[id]; t != nil {
 				exts[id] = t.Ext()
 			}
-			if err := l.DeleteTrack(id); err != nil {
-				return err
-			}
 		}
-		return nil
+		return l.DeleteTrack(ids...)
 	})
 	if err != nil {
 		return lib, err
@@ -223,10 +249,15 @@ func (a *App) DeleteTracks(ids []string) (library.Library, error) {
 	// biblioteca primeiro: objeto órfão é inofensivo, referência quebrada não
 	for _, id := range ids {
 		a.cache.Remove(id)
-		if err := store.Delete(a.ctx, storage.AudioKey(id, exts[id]), storage.CoverKey(id)); err != nil {
-			log.Printf("sobra no bucket: %v", err)
-		}
 	}
+	// a tela não espera a rede; fechar o app no meio só deixa órfãos
+	go func() {
+		for _, id := range ids {
+			if err := store.Delete(a.ctx, storage.AudioKey(id, exts[id]), storage.CoverKey(id)); err != nil {
+				log.Printf("sobra no bucket: %v", err)
+			}
+		}
+	}()
 	a.cacheChanged()
 	return lib, nil
 }
@@ -264,6 +295,9 @@ func (a *App) Lyrics(id string) (*lyrics.Lyrics, error) {
 	}
 	return lyrics.For(strings.TrimSpace(t.Title), t.Artist, t.Album, t.Duration)
 }
+
+// Busy diz se há importação ou exportação em andamento. Função, e não método, para não ir ao frontend.
+func Busy(a *App) bool { return a.busy() }
 
 func (a *App) CancelImport() {
 	a.importMu.Lock()

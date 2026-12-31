@@ -44,6 +44,7 @@ const cancel = () => {
 }
 
 let listening = false
+let refresh: ReturnType<typeof setTimeout> | undefined
 // tempo do efeito de "pronta" antes da linha sair
 const doneMs = 900
 // espelha errBlocked em internal/app/import.go
@@ -97,7 +98,13 @@ export function useImport() {
             EventsOn("import:progress", (progress: ImportProgress) => {
                 set({ progress })
                 // em lote cada faixa pronta já aparece na lista
-                if (progress.stage === "batch" && progress.item) client.invalidateQueries({ queryKey: libraryKey })
+                // no máximo uma releitura a cada 2 s: biblioteca grande pesa
+                if (progress.stage === "batch" && progress.item && !refresh) {
+                    refresh = setTimeout(() => {
+                        refresh = undefined
+                        client.invalidateQueries({ queryKey: libraryKey })
+                    }, 2000)
+                }
             })
             EventsOn("import:track", (track: ImportTrack) => {
                 const others = state.tracks.filter((t) => t.id !== track.id)

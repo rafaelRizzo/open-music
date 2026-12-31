@@ -1,5 +1,6 @@
 // Criar (já com a faixa escolhida) ou renomear playlist.
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useNavigate } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
 import { TextInput } from "@/components/shared/form/text-input"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,7 @@ type Props = {
 
 function PlaylistNameForm({ playlist, tracks, onDone }: Pick<Props, "playlist" | "tracks"> & { onDone: () => void }) {
     const { createPlaylist, renamePlaylist, setPlaylistTracks } = useLibrary()
+    const navigate = useNavigate()
     const {
         register,
         handleSubmit,
@@ -33,6 +35,8 @@ function PlaylistNameForm({ playlist, tracks, onDone }: Pick<Props, "playlist" |
         const ids = tracks.map((t) => t.id)
         if (ids.length && (await setPlaylistTracks(id, ids))) unpick(ids)
         onDone()
+        // criada vazia: abre. Vinda de uma seleção, fica onde está
+        if (!ids.length) navigate({ to: "/playlists/$id", params: { id } })
     }
 
     return (

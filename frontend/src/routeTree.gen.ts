@@ -14,6 +14,7 @@ import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AlbumsIndexRouteImport } from './routes/albums.index'
 import { Route as AlbumsNameRouteImport } from './routes/albums.$name'
+import { Route as ArtistsNameRouteImport } from './routes/artists.$name'
 import { Route as PlaylistsIdRouteImport } from './routes/playlists.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const AlbumsNameRoute = AlbumsNameRouteImport.update({
   path: '/albums/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArtistsNameRoute = ArtistsNameRouteImport.update({
+  id: '/artists/$name',
+  path: '/artists/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlaylistsIdRoute = PlaylistsIdRouteImport.update({
   id: '/playlists/$id',
   path: '/playlists/$id',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/settings': typeof SettingsRoute
   '/albums/$name': typeof AlbumsNameRoute
+  '/artists/$name': typeof ArtistsNameRoute
   '/playlists/$id': typeof PlaylistsIdRoute
   '/albums/': typeof AlbumsIndexRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/settings': typeof SettingsRoute
   '/albums/$name': typeof AlbumsNameRoute
+  '/artists/$name': typeof ArtistsNameRoute
   '/playlists/$id': typeof PlaylistsIdRoute
   '/albums': typeof AlbumsIndexRoute
 }
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/settings': typeof SettingsRoute
   '/albums/$name': typeof AlbumsNameRoute
+  '/artists/$name': typeof ArtistsNameRoute
   '/playlists/$id': typeof PlaylistsIdRoute
   '/albums/': typeof AlbumsIndexRoute
 }
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/settings'
     | '/albums/$name'
+    | '/artists/$name'
     | '/playlists/$id'
     | '/albums/'
   fileRoutesByTo: FileRoutesByTo
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/settings'
     | '/albums/$name'
+    | '/artists/$name'
     | '/playlists/$id'
     | '/albums'
   id:
@@ -95,6 +106,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/settings'
     | '/albums/$name'
+    | '/artists/$name'
     | '/playlists/$id'
     | '/albums/'
   fileRoutesById: FileRoutesById
@@ -104,6 +116,7 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   SettingsRoute: typeof SettingsRoute
   AlbumsNameRoute: typeof AlbumsNameRoute
+  ArtistsNameRoute: typeof ArtistsNameRoute
   PlaylistsIdRoute: typeof PlaylistsIdRoute
   AlbumsIndexRoute: typeof AlbumsIndexRoute
 }
@@ -145,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlbumsNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/artists/$name': {
+      id: '/artists/$name'
+      path: '/artists/$name'
+      fullPath: '/artists/$name'
+      preLoaderRoute: typeof ArtistsNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/playlists/$id': {
       id: '/playlists/$id'
       path: '/playlists/$id'
@@ -160,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   SettingsRoute: SettingsRoute,
   AlbumsNameRoute: AlbumsNameRoute,
+  ArtistsNameRoute: ArtistsNameRoute,
   PlaylistsIdRoute: PlaylistsIdRoute,
   AlbumsIndexRoute: AlbumsIndexRoute,
 }

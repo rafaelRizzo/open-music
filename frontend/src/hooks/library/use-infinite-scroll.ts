@@ -22,5 +22,10 @@ export function useInfiniteScroll(total: number, resetKey: string) {
         [count, resetKey],
     )
 
-    return { count, hasMore: count < total, sentinel }
+    // carrega até o item n, para dar para rolar até ele
+    const reveal = (n: number) => {
+        if (n > count) setPage({ key: resetKey, count: Math.ceil(n / pageSize) * pageSize })
+    }
+
+    return { count, hasMore: count < total, sentinel, reveal }
 }
