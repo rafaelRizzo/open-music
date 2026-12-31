@@ -6,7 +6,7 @@ export type DialogRequest =
     | { kind: "editTrack"; track: Track }
     | { kind: "deleteTracks"; tracks: Track[] }
     | { kind: "newPlaylist"; tracks?: Track[] }
-    | { kind: "renamePlaylist" | "deletePlaylist"; playlist: Playlist }
+    | { kind: "renamePlaylist" | "deletePlaylist" | "removeDownload"; playlist: Playlist }
 
 export const DialogsContext = createContext<((request: DialogRequest) => void) | null>(null)
 

@@ -113,7 +113,7 @@ function SettingsPage() {
                             <label htmlFor="close-to-tray">Ir para a bandeja em vez de fechar</label>
                             <Switch
                                 id="close-to-tray"
-                                defaultChecked={localStorage.getItem("close-to-tray") === "true"}
+                                defaultChecked={localStorage.getItem("close-to-tray") !== "false"}
                                 // sem atraso: o X pode vir logo em seguida
                                 onCheckedChange={(on) => savePref("close-to-tray", String(on), 0)}
                             />

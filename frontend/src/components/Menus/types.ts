@@ -15,7 +15,15 @@ export type MenuParts = {
     SubContent: ComponentType<{ children: ReactNode }>
 }
 
-export type TrackMenuItemsProps = { menu: MenuParts; track: Track; playlist?: Playlist }
+export type TrackMenuItemsProps = {
+    menu: MenuParts
+    track: Track
+    playlist?: Playlist
+    // toca a partir da lista na tela; sem isto, a playlist ou a biblioteca
+    onPlay?: () => void
+    // false = lista ordenada ou filtrada: mover não mudaria nada na tela
+    ordered?: boolean
+}
 
 export type PlaylistMenuItemsProps = { menu: MenuParts; playlist: Playlist }
 

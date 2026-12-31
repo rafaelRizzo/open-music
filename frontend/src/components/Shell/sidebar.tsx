@@ -1,5 +1,6 @@
 // Navegação lateral e playlists.
 
+import { useDroppable } from "@dnd-kit/core"
 import { Link, useLocation } from "@tanstack/react-router"
 import { CircleArrowDown, CircleArrowUp, Disc3, Heart, Library, Plus, Settings } from "lucide-react"
 import { motion } from "motion/react"
@@ -18,7 +19,7 @@ import { useCache } from "@/hooks/offline/use-cache"
 import { usePlayer } from "@/hooks/player/use-player"
 import { useUpdate } from "@/hooks/update/use-update"
 import { cn } from "@/lib/utils"
-import type { SidebarProps } from "./types"
+import type { PlaylistDropProps, SidebarProps } from "./types"
 
 // conteúdo em z-10 e destaque em z-0, sem isolate: no meio do deslize ele não cobre o item vizinho
 const linkClass =
@@ -40,6 +41,17 @@ const pages = [
     { to: "/favorites", label: "Favoritas", Icon: Heart },
     { to: "/albums", label: "Álbuns", Icon: Disc3 },
 ] as const
+
+// alvo para soltar faixas arrastadas da lista
+function PlaylistDrop({ id, children }: PlaylistDropProps) {
+    const { setNodeRef, isOver } = useDroppable({ id: `playlist:${id}` })
+
+    return (
+        <div ref={setNodeRef} className={cn("rounded-md", isOver && "bg-primary/15 ring-primary ring-2 ring-inset")}>
+            {children}
+        </div>
+    )
+}
 
 export function Sidebar({ compact, onNavigate }: SidebarProps) {
     const { playlists } = useLibrary()
@@ -97,36 +109,38 @@ export function Sidebar({ compact, onNavigate }: SidebarProps) {
             <ScrollArea className="min-h-0 flex-1">
                 <div className="flex flex-col gap-0.5">
                     {playlists.map((p) => (
-                        <ContextMenu key={p.id}>
-                            {hint(
-                                p.name,
-                                <ContextMenuTrigger
-                                    render={
-                                        <Link
-                                            to="/playlists/$id"
-                                            params={{ id: p.id }}
-                                            draggable={false}
-                                            className={link}
-                                            // duplo clique toca do começo, como o "Tocar" do menu
-                                            onDoubleClick={() => player.playList(p.trackIds, false)}
-                                        />
-                                    }
-                                >
-                                    {path === `/playlists/${p.id}` && activePill}
-                                    <PlaylistCover playlist={p} className="size-5 shrink-0 rounded-sm" />
-                                    {text(p.name)}
-                                    {isOffline(p.id) && !compact && (
-                                        <CircleArrowDown
-                                            className="ml-auto size-3 shrink-0"
-                                            aria-label="Disponível offline"
-                                        />
-                                    )}
-                                </ContextMenuTrigger>,
-                            )}
-                            <ContextMenuContent className="w-auto max-w-80 min-w-60">
-                                <PlaylistMenuItems menu={contextParts} playlist={p} />
-                            </ContextMenuContent>
-                        </ContextMenu>
+                        <PlaylistDrop key={p.id} id={p.id}>
+                            <ContextMenu>
+                                {hint(
+                                    p.name,
+                                    <ContextMenuTrigger
+                                        render={
+                                            <Link
+                                                to="/playlists/$id"
+                                                params={{ id: p.id }}
+                                                draggable={false}
+                                                className={link}
+                                                // duplo clique toca do começo, como o "Tocar" do menu
+                                                onDoubleClick={() => player.playList(p.trackIds, false)}
+                                            />
+                                        }
+                                    >
+                                        {path === `/playlists/${p.id}` && activePill}
+                                        <PlaylistCover playlist={p} className="size-5 shrink-0 rounded-sm" />
+                                        {text(p.name)}
+                                        {isOffline(p.id) && !compact && (
+                                            <CircleArrowDown
+                                                className="ml-auto size-3 shrink-0"
+                                                aria-label="Disponível offline"
+                                            />
+                                        )}
+                                    </ContextMenuTrigger>,
+                                )}
+                                <ContextMenuContent className="w-auto max-w-80 min-w-60">
+                                    <PlaylistMenuItems menu={contextParts} playlist={p} />
+                                </ContextMenuContent>
+                            </ContextMenu>
+                        </PlaylistDrop>
                     ))}
                 </div>
             </ScrollArea>

@@ -87,8 +87,13 @@ Atualizar a cada etapa. É o ponto de retomada.
 - [x] Repositório publicado; release por tag conferida (até `v0.1.6`)
 - [x] README com badges e telas (`docs/screenshots`)
 - [x] Código e release preparados para macOS (ADR 0013)
+- [x] Usabilidade: cancelar offline na hora, aviso ao sair durante importação ou exportação, erro de reprodução visível, desfazer remoção da playlist, atalhos de teclado revisados, busca sem acento, reordenar arrastando (playlist e fila), tela do artista
+- [x] Desempenho: linhas memorizadas, cache de URL assinada, importação e eventos mais leves (letra não fecha mais ao pausar)
+- [x] Gravar a biblioteca não trava tocar nem listar; exportação em MP3 em paralelo; apagar no S3 em segundo plano; splash mais curto (0,5 s)
+- [x] Arrastar faixas para uma playlist da barra e reordenar (dnd-kit); testado no navegador com dados isolados
 
 ## Pendente
+- [ ] Conferir à mão no `.exe`: fechar durante importação, cancelar offline (só com S3)
 - [ ] Rodar o workflow no `macos-latest` e testar o `.app` num Mac: abrir, importar, tocar, fechar e reabrir pelo Dock, Cmd+C/V/Q, botões da janela sobre a barra
 - [ ] Conferir à mão o ícone e o menu da bandeja
 - [ ] Conferir à mão a tela sem S3 (sem botão de baixar e sem cache em Configurações)

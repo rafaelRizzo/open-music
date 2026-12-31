@@ -21,7 +21,33 @@ export type PlaylistForm = z.infer<typeof playlistSchema>
 
 export const libraryKey = ["library"] as const
 
+// à parte de useLibrary: cada linha da lista usa só isto, sem assinar a biblioteca inteira
+export function useToggleFavorite() {
+    const client = useQueryClient()
+    const { mutate } = useMutation({
+        mutationFn: api.ToggleFavorite,
+        scope: { id: "library" },
+        // o coração responde na hora; a gravação no S3 pode demorar
+        onMutate: (id) =>
+            client.setQueryData<library.Library>(libraryKey, (old) =>
+                old
+                    ? ({
+                          ...old,
+                          tracks: old.tracks.map((t) => (t.id === id ? { ...t, favorite: !t.favorite } : t)),
+                      } as library.Library)
+                    : old,
+            ),
+        onSuccess: (library) => client.setQueryData(libraryKey, library),
+        onError: (err) => {
+            toast.error(errorMessage(err))
+            client.invalidateQueries({ queryKey: libraryKey })
+        },
+    })
+    return mutate
+}
+
 export function useLibrary() {
+    const toggleFavorite = useToggleFavorite()
     const client = useQueryClient()
     const query = useQuery({ queryKey: libraryKey, queryFn: api.Library })
     const mutation = useMutation({
@@ -43,7 +69,7 @@ export function useLibrary() {
         loading: query.isLoading,
         error: query.error ? errorMessage(query.error) : null,
         retry: () => query.refetch(),
-        toggleFavorite: (id: string) => run(() => api.ToggleFavorite(id)),
+        toggleFavorite,
         updateTrack: (id: string, f: TrackForm) => run(() => api.UpdateTrack(id, f.title, f.artist, f.album)),
         deleteTracks: (ids: string[]) => run(() => api.DeleteTracks(ids)),
         setFavorite: (ids: string[], on: boolean) => run(() => api.SetFavorite(ids, on)),

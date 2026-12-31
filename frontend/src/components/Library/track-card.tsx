@@ -1,6 +1,8 @@
 // Faixa na grade: capa grande, título e os mesmos menus da linha.
+import { Link } from "@tanstack/react-router"
 import { CircleArrowDown, Heart, MoreHorizontal, Play } from "lucide-react"
 import { motion } from "motion/react"
+import { memo } from "react"
 import { AddToPlaylistButton } from "@/components/Menus/add-to-playlist-button"
 import { contextParts, dropdownParts } from "@/components/Menus/menu-parts"
 import { SelectionMenuItems } from "@/components/Menus/selection-menu-items"
@@ -11,8 +13,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useLibrary } from "@/hooks/library/use-library"
-import { usePlayer } from "@/hooks/player/use-player"
+import { useToggleFavorite } from "@/hooks/library/use-library"
+import { useTrackDrag } from "@/hooks/library/use-track-drag"
 import { cn } from "@/lib/utils"
 import { selectOnClick } from "./select-handlers"
 import type { TrackRowProps } from "./types"
@@ -20,26 +22,40 @@ import type { TrackRowProps } from "./types"
 // sobre a capa: fundo escuro em qualquer tema
 const overlayButton = "bg-black/60 text-white hover:bg-black/80 hover:text-white"
 
-export function TrackCard(props: TrackRowProps) {
-    const { track, position, ids, cached, playlist, selected, group, onSelect } = props
+export const TrackCard = memo(function TrackCard(props: TrackRowProps) {
+    const { track, position, cached, playlist, active, playing, selected, group, ordered } = props
+    const { onPlay, onSelect } = props
+    const drag = useTrackDrag(props)
     const selecting = group.length > 0
     const bulk = selected && group.length > 1
-    const { toggleFavorite } = useLibrary()
-    const player = usePlayer()
-    const active = player.current?.id === track.id
+    const toggleFavorite = useToggleFavorite()
+    const play = () => onPlay(track.id)
+    const select = (range: boolean) => onSelect(track.id, range)
+    const items = (menu: typeof contextParts) =>
+        bulk ? (
+            <SelectionMenuItems menu={menu} tracks={group} playlist={playlist} />
+        ) : (
+            <TrackMenuItems menu={menu} track={track} playlist={playlist} onPlay={play} ordered={ordered} />
+        )
 
     return (
         <ContextMenu>
             <ContextMenuTrigger
                 render={
                     <motion.li
+                        data-id={track.id}
                         initial={{ opacity: 0, scale: 0.94, y: 8 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ delay: Math.min(position, 12) * 0.025 }}
-                        onClickCapture={selectOnClick(selecting, onSelect)}
+                        ref={drag.ref}
+                        style={drag.style}
+                        {...drag.listeners}
+                        onClickCapture={selectOnClick(selecting, select)}
                         className={cn(
                             "group hover:bg-muted/60 data-popup-open:bg-muted rounded-md p-2",
+                            "[contain-intrinsic-size:auto_220px] [content-visibility:auto]",
                             selected && "bg-muted hover:bg-muted",
+                            drag.isDragging && "opacity-40",
                         )}
                     />
                 }
@@ -49,7 +65,7 @@ export function TrackCard(props: TrackRowProps) {
                         type="button"
                         data-track
                         aria-label={`Tocar ${track.title}`}
-                        onClick={() => player.play(track.id, ids)}
+                        onClick={play}
                         className="focus-visible:ring-ring relative block w-full rounded-md outline-none focus-visible:ring-2"
                     >
                         <Cover src={track.coverUrl} className="w-full" />
@@ -67,7 +83,7 @@ export function TrackCard(props: TrackRowProps) {
                         <Checkbox
                             checked={selected}
                             aria-label={`Selecionar ${track.title}`}
-                            onClick={(e) => onSelect(e.shiftKey)}
+                            onClick={(e) => select(e.shiftKey)}
                             className="bg-background/80 size-5"
                         />
                     </span>
@@ -92,7 +108,7 @@ export function TrackCard(props: TrackRowProps) {
                 <div className="flex items-start gap-1 pt-2">
                     <div className="min-w-0 flex-1">
                         <p className={cn("flex items-center gap-1.5 text-sm", active && "text-primary font-semibold")}>
-                            {active && <Equalizer playing={player.playing} />}
+                            {active && <Equalizer playing={playing} />}
                             <span data-title className="truncate">
                                 {track.title}
                             </span>
@@ -102,7 +118,16 @@ export function TrackCard(props: TrackRowProps) {
                                 <CircleArrowDown className="size-3 shrink-0" aria-label="Disponível sem conexão" />
                             )}
                             {track.favorite && <Heart className="size-3 shrink-0 fill-current" aria-label="Favorita" />}
-                            <span className="truncate">{track.artist}</span>
+                            {track.artist && (
+                                <Link
+                                    to="/artists/$name"
+                                    params={{ name: track.artist }}
+                                    draggable={false}
+                                    className="hover:text-foreground truncate hover:underline"
+                                >
+                                    {track.artist}
+                                </Link>
+                            )}
                         </p>
                     </div>
                     <DropdownMenu>
@@ -112,22 +137,12 @@ export function TrackCard(props: TrackRowProps) {
                             <MoreHorizontal />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-auto max-w-80 min-w-60">
-                            {bulk ? (
-                                <SelectionMenuItems menu={dropdownParts} tracks={group} playlist={playlist} />
-                            ) : (
-                                <TrackMenuItems menu={dropdownParts} track={track} playlist={playlist} />
-                            )}
+                            {items(dropdownParts)}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </ContextMenuTrigger>
-            <ContextMenuContent className="w-auto max-w-80 min-w-60">
-                {bulk ? (
-                    <SelectionMenuItems menu={contextParts} tracks={group} playlist={playlist} />
-                ) : (
-                    <TrackMenuItems menu={contextParts} track={track} playlist={playlist} />
-                )}
-            </ContextMenuContent>
+            <ContextMenuContent className="w-auto max-w-80 min-w-60">{items(contextParts)}</ContextMenuContent>
         </ContextMenu>
     )
-}
+})

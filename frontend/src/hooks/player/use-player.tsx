@@ -1,11 +1,12 @@
 // Player: um único <audio>, fila, aleatório, velocidade e teclas de mídia.
 
 import { AudioURL } from "@wails/go/app/App"
-import { createContext, type ReactNode, use, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import { useLibrary } from "@/hooks/library/use-library"
 import { errorMessage } from "@/lib/format"
 import { activeLine, type LyricLine } from "@/lib/lrc"
+import { isMac } from "@/lib/platform"
 import { parsePlayerState, stateKey, timeKey } from "@/lib/player-state"
 import { flushPrefs, savePref } from "@/lib/prefs"
 import { buildQueue, insertAfter, neighbor } from "@/lib/queue"
@@ -21,6 +22,29 @@ const savedTime = Number(localStorage.getItem(timeKey)) || 0
 audio.volume = saved.volume
 
 export const currentTime = () => audio.currentTime
+
+// mesmo id: a falha do play() e o evento de erro viram um aviso só
+const audioError = (message: string) => toast.error(message, { id: "audio" })
+
+// quem usa a última tecla de navegação está no teclado: aí o espaço é do botão focado
+let byKeyboard = false
+window.addEventListener(
+    "keydown",
+    (e) => {
+        if (e.key === "Tab") byKeyboard = true
+    },
+    true,
+)
+window.addEventListener(
+    "pointerdown",
+    () => {
+        byKeyboard = false
+    },
+    true,
+)
+
+const ownKeys = "input, textarea, [role=menu], [role=slider], [role=dialog], [role=alertdialog], [role=separator]"
+const ownSpace = `${ownKeys}, button:not([data-track]), [role=switch], [role=checkbox], [role=tab], a`
 
 // tempo fora do contexto: só re-renderiza quem usa, e só quando o valor escolhido muda
 export function useAudioTime(select = (time: number) => time) {
@@ -73,8 +97,6 @@ function usePlayerState() {
     const { tracks, loading } = useLibrary()
     const [currentId, setCurrentId] = useState(saved.trackId)
     const [playing, setPlaying] = useState(false)
-    // conta só as pausas pedidas pelo usuário: trocar ou acabar a faixa também pausa o <audio>
-    const [pauses, setPauses] = useState(0)
     const [shuffled, setShuffled] = useState(saved.shuffled)
     const [speed, setSpeed] = useState(saved.speed)
     const [repeat, setRepeat] = useState(saved.repeat)
@@ -92,13 +114,18 @@ function usePlayerState() {
     const queueChanged = () => setQueueVersion((n) => n + 1)
 
     const current = tracks.find((t) => t.id === currentId) ?? null
-    const exists = (id: string) => tracks.some((t) => t.id === id)
+    // Set: a fila inteira é conferida a cada render
+    const known = useMemo(() => new Set(tracks.map((t) => t.id)), [tracks])
+    const exists = (id: string) => known.has(id)
 
     const load = async (id: string, resumeAt?: number) => {
         const mine = ++request.current
         added.current.delete(id)
         setCurrentId(id)
         audio.pause()
+        // sem isto, uma falha abaixo deixaria o play tocando a faixa anterior
+        audio.removeAttribute("src")
+        audio.load()
         try {
             const url = await AudioURL(id)
             if (mine !== request.current) return // outro clique chegou antes
@@ -110,7 +137,7 @@ function usePlayerState() {
                 setRecent((list) => pushRecent(list, id))
             } else audio.currentTime = resumeAt
         } catch (err) {
-            if (mine === request.current && (err as Error)?.name !== "AbortError") toast.error(errorMessage(err))
+            if (mine === request.current && (err as Error)?.name !== "AbortError") audioError(errorMessage(err))
         }
     }
 
@@ -130,14 +157,26 @@ function usePlayerState() {
         play(valid[random ? Math.floor(Math.random() * valid.length) : 0], valid, random)
     }
 
+    // false = nada mudou (já é a faixa atual)
     const insert = (id: string, last: boolean) => {
-        if (!currentId) return play(id, [id])
-        if (id === currentId) return
+        if (!currentId) {
+            if (!last) play(id, [id])
+            else {
+                // "adicionar à fila" sem nada tocando deixa pronta, sem tocar
+                source.current = [id]
+                queue.current = [id]
+                queueChanged()
+                load(id, 0)
+            }
+            return true
+        }
+        if (id === currentId) return false
         const skip = last ? added.current : undefined
         queue.current = insertAfter(queue.current, id, currentId, skip)
         source.current = insertAfter(source.current, id, currentId, skip)
         added.current.add(id)
         queueChanged()
+        return true
     }
     const playNext = (id: string) => insert(id, false)
     const addToQueue = (id: string) => insert(id, true)
@@ -150,6 +189,23 @@ function usePlayerState() {
 
     const upcoming = currentId ? queue.current.slice(queue.current.indexOf(currentId) + 1).filter(exists) : []
 
+    const played = () => (currentId ? queue.current.slice(0, queue.current.indexOf(currentId) + 1) : [])
+
+    // nova ordem das primeiras da fila; o que passa delas continua depois
+    const setUpcoming = (ids: string[]) => {
+        const moved = new Set(ids)
+        queue.current = [...played(), ...ids, ...upcoming.filter((id) => !moved.has(id))]
+        queueChanged()
+    }
+
+    const clearQueue = () => {
+        queue.current = played()
+        const kept = new Set(queue.current)
+        source.current = source.current.filter((id) => kept.has(id))
+        added.current.clear()
+        queueChanged()
+    }
+
     const toggle = () => {
         if (!current) {
             if (tracks[0])
@@ -160,10 +216,7 @@ function usePlayerState() {
             return
         }
         if (audio.paused) audio.play().catch(() => load(current.id))
-        else {
-            audio.pause()
-            setPauses((n) => n + 1)
-        }
+        else audio.pause()
     }
 
     const next = () => {
@@ -207,9 +260,27 @@ function usePlayerState() {
         audio.currentTime = time
     }
 
+    // reativar volta ao volume de antes, não ao máximo
+    const unmuted = useRef(saved.volume || 1)
+    const toggleMute = () => {
+        if (volume) unmuted.current = volume
+        changeVolume(volume ? 0 : unmuted.current)
+    }
+
+    // Ctrl (Cmd) + setas: faixa e volume. Setas sozinhas: 5 s
+    const onArrow = (key: string, mod: boolean) => {
+        if (mod && key === "ArrowRight") next()
+        else if (mod && key === "ArrowLeft") previous()
+        else if (mod) changeVolume(Math.min(1, Math.max(0, audio.volume + (key === "ArrowUp" ? 0.05 : -0.05))))
+        else if (key === "ArrowRight") seek(audio.currentTime + 5)
+        else if (key === "ArrowLeft") seek(audio.currentTime - 5)
+        else return false
+        return true
+    }
+
     // handlers sempre atuais sem reassinar eventos a cada render
-    const actions = useRef({ toggle, next, previous, onFinished })
-    actions.current = { toggle, next, previous, onFinished }
+    const actions = useRef({ toggle, next, previous, onFinished, onArrow })
+    actions.current = { toggle, next, previous, onFinished, onArrow }
 
     useEffect(() => {
         const onState = () => {
@@ -219,17 +290,24 @@ function usePlayerState() {
         const onEnded = () => actions.current.onFinished()
         const onKey = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement
-            const busy = target.closest(
-                "input, textarea, button:not([data-track]), [role=menu], [role=slider], [role=dialog]",
-            )
-            if (e.code !== "Space" || busy) return
-            e.preventDefault()
-            actions.current.toggle()
+            const mod = isMac ? e.metaKey : e.ctrlKey
+            if (e.defaultPrevented || e.altKey) return
+            if (e.code === "Space" && !mod) {
+                if (target.closest(byKeyboard ? ownSpace : ownKeys)) return
+                e.preventDefault()
+                // botão clicado com o mouse mantém o foco: sem soltar, o keyup clicaria nele
+                if (!byKeyboard) (document.activeElement as HTMLElement | null)?.blur()
+                actions.current.toggle()
+            } else if (e.key.startsWith("Arrow") && !e.shiftKey && !target.closest(`${ownKeys}, [role=tab]`)) {
+                if (actions.current.onArrow(e.key, mod)) e.preventDefault()
+            }
         }
+        const onError = () => audio.getAttribute("src") && audioError("Não deu para tocar essa música")
         const onTime = () => savePref(timeKey, String(audio.currentTime), 10_000)
         audio.addEventListener("timeupdate", onTime)
         for (const ev of ["play", "pause", "emptied"]) audio.addEventListener(ev, onState)
         audio.addEventListener("ended", onEnded)
+        audio.addEventListener("error", onError)
         window.addEventListener("keydown", onKey)
         navigator.mediaSession?.setActionHandler("play", () => actions.current.toggle())
         navigator.mediaSession?.setActionHandler("pause", () => actions.current.toggle())
@@ -239,6 +317,7 @@ function usePlayerState() {
             audio.removeEventListener("timeupdate", onTime)
             for (const ev of ["play", "pause", "emptied"]) audio.removeEventListener(ev, onState)
             audio.removeEventListener("ended", onEnded)
+            audio.removeEventListener("error", onError)
             window.removeEventListener("keydown", onKey)
         }
     }, [])
@@ -289,7 +368,6 @@ function usePlayerState() {
     return {
         current,
         playing,
-        pauses,
         shuffled,
         repeat,
         cycleRepeat,
@@ -301,6 +379,9 @@ function usePlayerState() {
         addToQueue,
         playQueued: load,
         removeFromQueue,
+        setUpcoming,
+        clearQueue,
+        toggleMute,
         upcoming,
         recent,
         toggle,

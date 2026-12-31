@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import type { ImportItem, ImportProgress, ImportSpeed, ImportTrack } from "@/hooks/library/use-import"
 
 export type SidebarProps = { compact: boolean; onNavigate: () => void }
@@ -19,3 +20,5 @@ export type ImportCardProps = {
     onCancel: () => void
     onRetry: () => void
 }
+
+export type PlaylistDropProps = { id: string; children: ReactNode }
