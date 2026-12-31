@@ -1,6 +1,7 @@
 # Backlog: tocar no Amazon Echo
 
-**Status:** não iniciado. Pedido do usuário para depois do app principal.
+**Status:** resolvido por Bluetooth (2026-12-31): parear o Echo como caixa de som.
+Sem API da Alexa, sem skill e sem LAN. O texto abaixo fica só como registro.
 
 ## Objetivo
 Transmitir o áudio por Wi-Fi/LAN, com experiência parecida com o Spotify Connect.

@@ -309,8 +309,8 @@ function usePlayerState() {
         audio.addEventListener("ended", onEnded)
         audio.addEventListener("error", onError)
         window.addEventListener("keydown", onKey)
-        navigator.mediaSession?.setActionHandler("play", () => actions.current.toggle())
-        navigator.mediaSession?.setActionHandler("pause", () => actions.current.toggle())
+        navigator.mediaSession?.setActionHandler("play", () => audio.paused && actions.current.toggle())
+        navigator.mediaSession?.setActionHandler("pause", () => audio.pause())
         navigator.mediaSession?.setActionHandler("nexttrack", () => actions.current.next())
         navigator.mediaSession?.setActionHandler("previoustrack", () => actions.current.previous())
         return () => {

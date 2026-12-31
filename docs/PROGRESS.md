@@ -91,9 +91,10 @@ Atualizar a cada etapa. É o ponto de retomada.
 - [x] Desempenho: linhas memorizadas, cache de URL assinada, importação e eventos mais leves (letra não fecha mais ao pausar)
 - [x] Gravar a biblioteca não trava tocar nem listar; exportação em MP3 em paralelo; apagar no S3 em segundo plano; splash mais curto (0,5 s)
 - [x] Arrastar faixas para uma playlist da barra e reordenar (dnd-kit); testado no navegador com dados isolados
+- [x] Cancelar o download offline conferido contra S3 descartável (para em menos de 0,1 s, sem resto)
 
 ## Pendente
-- [ ] Conferir à mão no `.exe`: fechar durante importação, cancelar offline (só com S3)
+- [ ] Conferir à mão no `.exe`: fechar durante importação
 - [ ] Rodar o workflow no `macos-latest` e testar o `.app` num Mac: abrir, importar, tocar, fechar e reabrir pelo Dock, Cmd+C/V/Q, botões da janela sobre a barra
 - [ ] Conferir à mão o ícone e o menu da bandeja
 - [ ] Conferir à mão a tela sem S3 (sem botão de baixar e sem cache em Configurações)
